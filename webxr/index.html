@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Afet QR-DİNASYON | WebXR Laboratuvarı</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #0b1120; color: #f8fafc; overflow-x: hidden; }
+    .glass-panel { background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px); border: 1px solid rgba(148, 163, 184, 0.18); }
+    .tab-btn.active { background: #0f766e; color: #ffffff; border-color: #14b8a6; }
+    .mode-btn.active { background: #1d4ed8; color: #ffffff; border-color: #60a5fa; }
+    .scen-btn.active { background: #b91c1c; color: #ffffff; border-color: #f87171; }
+    .reg-btn.active { background: #0f766e; color: #ffffff; border-color: #2dd4bf; }
+    .xr-intro { background:#14213b; border:1px solid #394f75; border-left:4px solid #b59aff; border-radius:12px; padding:12px 16px; font-size:.95rem; }
+    .xr-intro p { margin:4px 0 0; }
+    .xr-device { padding:7px 11px; background:#6d38b1; color:white; border:1px solid #d0aaff; border-radius:8px; font:inherit; font-weight:700; font-size:.88rem; min-height:36px; }
+    button:disabled { opacity:.50; cursor:not-allowed; }
+    #xrDeviceStatus { display:block; font-size:.875rem; color:#d9c6ff; padding:5px 0; }
+    :focus-visible { outline:2px solid #d0aaff; outline-offset:3px; }
+    #threeContainer canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="border-b border-slate-800 bg-slate-950/90 px-4 py-3 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-teal-600/20 border border-teal-400/40 flex items-center justify-center text-teal-300 font-extrabold text-sm">VR</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white leading-tight">Afet QR-DİNASYON · WebXR Laboratuvarı</h1>
+          <p class="text-xs text-slate-400">TÜBİTAK 2204-A • Erişilebilir Tahliye Dijital İkizi • V4 tabanlı demo</p>
+        </div>
+      </div>
+      <nav class="flex flex-wrap items-center gap-1.5" aria-label="Ana sekmeler">
+        <button id="tabSimBtn" type="button" class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-200 transition">3B VR Simülatör</button>
+        <button id="tabQrBtn" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-200 transition">QR &amp; Braille Prototipi</button>
+        <button id="tabAnalyticsBtn" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-200 transition">4.000 Koşu &amp; AHP Analitik</button>
+        <button id="tabMaketBtn" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-amber-200 transition">3B STL &amp; Fiziksel Maket</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toastBar" class="hidden fixed bottom-4 right-4 z-50 max-w-sm px-4 py-2.5 rounded-xl bg-teal-900/95 border border-teal-400/50 text-xs text-teal-50 shadow-xl"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 space-y-4">
+
+    <section aria-label="Demo hakkında" class="xr-intro">
+      <strong>Eğitim amaçlı simülasyon</strong>
+      <p>Gerçek acil durum yönlendirmesi değildir. Mor rota merdiven içerir; basamaksız bir güzergâh olarak doğrulanmamıştır.</p>
+      <p><b>İlk adım:</b> <b>D2 · M1 Kapalı</b> seçeneğine dokunun. Mor rotayı M2’den Ç2 çıkışına ve TA-1 Mahalle Parkı’na kadar izleyin.</p>
+      <p>Tablodaki sayılar model senaryosu verileridir; saha ölçümü değildir.</p>
+    </section>
+    <!-- VIEW 1: 3D VR & SPATIAL BOTTLENECK SIMULATOR -->
+    <section id="viewSim" class="space-y-4">
+      <p id="xrDeviceStatus" role="status" aria-live="polite">WebXR başlık desteği kontrol ediliyor. Başlıksız rota modu da bulunur.</p>
+      <!-- Top KPI Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div class="glass-panel rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">%95 Toplanma Varışı (T₉₅)</div>
+          <div id="kpiT95" class="text-lg font-extrabold text-teal-300 mt-0.5">259,2 s</div>
+          <div id="kpiT95Sub" class="text-[11px] text-slate-400">Bina Çıkışı: 130,8 s</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">Düşük Görüş / Engelli T₉₅</div>
+          <div id="kpiLowVis" class="text-lg font-extrabold text-sky-300 mt-0.5">271,0 s</div>
+          <div id="kpiLowVisSub" class="text-[11px] text-emerald-400">S₀'a göre -131,9 s</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">Kapalı Koldan Dönüş</div>
+          <div id="kpiBacktrack" class="text-lg font-extrabold text-emerald-300 mt-0.5">%0,0</div>
+          <div class="text-[11px] text-slate-400">Tehlike Maruziyeti: <span id="kpiHazard">%0,0</span></div>
+        </div>
+        <div class="glass-panel rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">Tepe Merdiven Yoğunluğu</div>
+          <div id="kpiRho" class="text-lg font-extrabold text-amber-300 mt-0.5">4,03 kişi/m²</div>
+          <div id="kpiRhoSub" class="text-[11px] text-slate-400">M2/M3 Dengeli Yük</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">Aktif Hedef Toplanma</div>
+          <div id="kpiTargetTA" class="text-sm font-extrabold text-teal-200 mt-1">TA-1 Mahalle Parkı</div>
+          <div id="kpiTargetSub" class="text-[11px] text-slate-400">MUI: 92,4 • H/W: 0,35</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">3B HRTF Ses Azimut Δθ</div>
+          <div id="kpiAzimuth" class="text-lg font-extrabold text-indigo-300 mt-0.5">+4° İleri</div>
+          <div id="kpiAudioState" class="text-[11px] text-slate-400">Uzamsal Fener: Hazır</div>
+        </div>
+      </div>
+
+      <!-- Main 3D Viewport + Side Control Stack -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- 3D WebGL / WebXR Stereo Viewport -->
+        <div class="lg:col-span-8 glass-panel rounded-2xl overflow-hidden flex flex-col">
+          <!-- Camera & Audio Toolbar -->
+          <div class="px-3 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/80">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="camOrbitBtn" type="button" class="mode-btn active px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-700 text-slate-200">3B Kampüs &amp; Kent İkizi</button>
+              <button id="camFpsBtn" type="button" class="mode-btn px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-700 text-slate-200">1. Şahıs Koridor (FPS)</button>
+              <button id="camVrBtn" type="button" class="mode-btn px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-700 text-slate-200">Stereo Telefon (çift ekran)</button>
+              <button id="xrDeviceBtn" class="xr-device" type="button" aria-describedby="xrDeviceStatus" disabled>WebXR Başlık</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="audioBeaconBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600/30 border border-indigo-400/50 text-indigo-100 hover:bg-indigo-600/50 transition">3B HRTF Ses: Kapalı</button>
+              <button id="ttsSpeakBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-teal-600/30 border border-teal-400/50 text-teal-100 hover:bg-teal-600/50 transition">Sesli Yönerge (TTS)</button>
+              <button id="resetSimBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition">Akışı Sıfırla</button>
+            </div>
+          </div>
+
+          <!-- Canvas Wrapper -->
+          <div class="relative w-full h-[400px] sm:h-[470px] bg-slate-950" id="threeContainer">
+            <!-- VR Stereo Divider Line -->
+            <div id="vrDivider" class="hidden pointer-events-none absolute inset-y-0 left-1/2 w-0.5 bg-cyan-400/70 z-10"></div>
+
+            <!-- Live Route HUD Overlay -->
+            <div class="absolute top-3 left-3 z-10 max-w-xs glass-panel rounded-xl px-3 py-2 text-xs space-y-1 pointer-events-none">
+              <div class="flex items-center gap-2">
+                <span id="hudBadge" class="px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 font-bold text-[10px] border border-teal-500/40">ÇEVRİMDIŞI İMZALI A*</span>
+                <span id="hudClock" class="text-slate-300 font-mono text-[11px]">t = 0,0 s</span>
+              </div>
+              <div id="hudRouteText" class="text-slate-100 font-semibold leading-snug">Aktif Rota: K1 Doğu → M2 Merdiveni (1,4 m) → Ç2 → TA-1 Park (165 m)</div>
+              <div id="hudAlertText" class="text-amber-300 text-[11px]">M1 Ana Merdiven ve Ç1 Dar Sokak (H/W=1,45) risk nedeniyle dışlandı.</div>
+            </div>
+
+            <!-- On-Screen Touch D-Pad for FPS / Mobile VR -->
+            <div id="fpsControlsOverlay" class="hidden absolute bottom-3 left-3 z-20 flex items-center gap-2">
+              <div class="grid grid-cols-3 gap-1 glass-panel p-1.5 rounded-xl">
+                <div></div>
+                <button id="moveFwdBtn" type="button" aria-label="İleri hareket" class="w-8 h-8 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold">▲</button>
+                <div></div>
+                <button id="turnLeftBtn" type="button" aria-label="Sola dön" class="w-8 h-8 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold">◀</button>
+                <button id="moveBackBtn" type="button" aria-label="Geri hareket" class="w-8 h-8 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold">▼</button>
+                <button id="turnRightBtn" type="button" aria-label="Sağa dön" class="w-8 h-8 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold">▶</button>
+              </div>
+              <div class="text-[11px] text-slate-300 glass-panel px-2.5 py-1.5 rounded-lg">WASD / Ok tuşları veya yön düğmeleriyle koridorda ilerleyin</div>
+            </div>
+
+            <!-- Legend Overlay -->
+            <div class="absolute bottom-3 right-3 z-10 glass-panel rounded-xl px-2.5 py-1.5 text-[11px] flex flex-wrap items-center gap-2.5 pointer-events-none">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-teal-400 inline-block"></span>Güvenli A* Rota</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>Kapalı / H/W Darboğaz</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>Tahliye Ajanları (N=360)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Control Column -->
+        <div class="lg:col-span-4 space-y-3">
+          <!-- Scenario Presets -->
+          <div class="glass-panel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">1. Afet Senaryosu (D1–D4)</h2>
+              <span class="text-[11px] text-slate-400">n = 200 koşu/hücre</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-scen="D1" class="scen-btn px-2.5 py-2 rounded-lg text-left text-xs border border-slate-700 bg-slate-900/70 transition">
+                <div class="font-bold">D1 • Açık Ağ</div>
+                <div class="text-[10px] text-slate-400">Tüm çıkışlar açık</div>
+              </button>
+              <button type="button" data-scen="D2" class="scen-btn px-2.5 py-2 rounded-lg text-left text-xs border border-slate-700 bg-slate-900/70 transition">
+                <div class="font-bold">D2 • M1 Kapalı</div>
+                <div class="text-[10px] text-slate-400">Ana merdiven tıkalı</div>
+              </button>
+              <button type="button" data-scen="D3" class="scen-btn px-2.5 py-2 rounded-lg text-left text-xs border border-slate-700 bg-slate-900/70 transition">
+                <div class="font-bold">D3 • Yoğun Duman</div>
+                <div class="text-[10px] text-slate-400">Görüş V = 1,2 m</div>
+              </button>
+              <button type="button" data-scen="D4" class="scen-btn active px-2.5 py-2 rounded-lg text-left text-xs border border-slate-700 bg-slate-900/70 transition">
+                <div class="font-bold">D4 • Birleşik Kriz</div>
+                <div class="text-[10px] text-slate-300">M1 + %85 Ağ + H/W</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Routing Regime Selector -->
+          <div class="glass-panel rounded-2xl p-3.5 space-y-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">2. Yönlendirme Rejimi (S₀–S₄)</h2>
+            <div class="space-y-1.5">
+              <button type="button" data-reg="S0" class="reg-btn w-full px-3 py-1.5 rounded-lg text-left text-xs border border-slate-700 bg-slate-900/70 flex justify-between items-center">
+                <span><b>S₀:</b> Statik Görsel Çıkış Levhası</span><span class="text-[10px] text-slate-400">Referans</span>
+              </button>
+              <button type="button" data-reg="S1" class="reg-btn w-full px-3 py-1.5 rounded-lg text-left text-xs border border-slate-700 bg-slate-900/70 flex justify-between items-center">
+                <span><b>S₁:</b> Bulut Bağımlı Çevrimiçi QR</span><span class="text-[10px] text-slate-400">Ağ Duyarlı</span>
+              </button>
+              <button type="button" data-reg="S2" class="reg-btn w-full px-3 py-1.5 rounded-lg text-left text-xs border border-slate-700 bg-slate-900/70 flex justify-between items-center">
+                <span><b>S₂:</b> Salt En Kısa Mesafe (Dijkstra)</span><span class="text-[10px] text-slate-400">Yoğunluksuz</span>
+              </button>
+              <button type="button" data-reg="S3" class="reg-btn w-full px-3 py-1.5 rounded-lg text-left text-xs border border-slate-700 bg-slate-900/70 flex justify-between items-center">
+                <span><b>S₃:</b> Kapasite &amp; H/W Ağırlıklı A*</span><span class="text-[10px] text-slate-400">Sessiz</span>
+              </button>
+              <button type="button" data-reg="S4" class="reg-btn active w-full px-3 py-1.5 rounded-lg text-left text-xs border border-slate-700 bg-slate-900/70 flex justify-between items-center">
+                <span><b>S₄:</b> Çevrimdışı QR + A* + 3B HRTF Ses</span><span class="text-[10px] text-teal-200 font-bold">Önerilen</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Spatial Bottleneck Toggles -->
+          <div class="glass-panel rounded-2xl p-3.5 space-y-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">3. Canlı Mekânsal Engel Anahtarları</h2>
+            <label class="flex items-center justify-between text-xs cursor-pointer">
+              <span>Merkez Merdiven (M1 • 1,80 m) Kapalı</span>
+              <input id="chkM1Block" type="checkbox" checked class="accent-red-500 w-4 h-4">
+            </label>
+            <label class="flex items-center justify-between text-xs cursor-pointer">
+              <span>Koridor Duman / Karanlık (V ≤ 1,4 m)</span>
+              <input id="chkSmoke" type="checkbox" checked class="accent-amber-500 w-4 h-4">
+            </label>
+            <label class="flex items-center justify-between text-xs cursor-pointer">
+              <span>%85 Baz İstasyonu / Wi-Fi Kesintisi</span>
+              <input id="chkNetOut" type="checkbox" checked class="accent-indigo-500 w-4 h-4">
+            </label>
+            <label class="flex items-center justify-between text-xs cursor-pointer">
+              <span>Ç1 Dar Sokak Enkaz Riski (H/W = 1,45)</span>
+              <input id="chkStreetDebris" type="checkbox" checked class="accent-red-500 w-4 h-4">
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: OFFLINE SIGNED DYNAMIC QR & BRAILLE CARD INSPECTOR -->
+    <section id="viewQr" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white">Çevrimdışı İmzalı Dinamik QR ve Braille Düğüm Kartı</h2>
+          <p class="text-xs text-slate-300 leading-relaxed">İnternet bağlantısı tamamen kesildiğinde bile her düğüm kartındaki <b>Sürüm-10 (ECC-Q, %25 fiziksel hasar toleranslı)</b> QR yükü; sıkıştırılmış 42 düğümlü yerel topolojiyi, son doğrulama zaman damgasını (TTL) ve yönelim azimut açısını 2,26 ms içinde tarayıcıda çözer.</p>
+
+          <div class="space-y-2">
+            <label for="qrNodeSelect" class="block text-xs font-semibold text-slate-300">Bina İçi / Çıkış Düğümü Seçin:</label>
+            <select id="qrNodeSelect" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white">
+              <option value="K1-D04">1. Kat Doğu Koridor Kavşağı (K1-D04)</option>
+              <option value="K2-B02">2. Kat Batı Laboratuvar Önü (K2-B02)</option>
+              <option value="Z-LOBI">Zemin Kat Ana Lobi Ayrımı (Z-LOBI)</option>
+              <option value="C2-KAPISI">Ç2 Doğu Bahçe Çıkışı → Kentsel Ağ (H/W=0,42)</option>
+              <option value="C1-DAR">Ç1 Ön Cephe Çıkışı → Dar Sokak Uyarısı (H/W=1,45)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="qrFreshBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white">Güncel Zaman Damgası (TTL ≤ 24 sa)</button>
+            <button id="qrStaleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-700 text-amber-300">Eski Kayıt Testi (Stale &gt; 24 sa)</button>
+          </div>
+
+          <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 space-y-1.5 text-xs">
+            <div class="flex justify-between"><span class="text-slate-400">Ham JSON Boyutu:</span><span id="qrRawBytes" class="font-mono text-slate-200">187 Bayt</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Zlib + SHA-256 İmza:</span><span id="qrCompBytes" class="font-mono text-teal-300">164 Bayt (220 Base64URL)</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Yerel Çözüm + A* Süresi:</span><span class="font-mono text-emerald-300">2,26 ms (0 ms Ağ)</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Doğrulama Durumu:</span><span id="qrStatusBadge" class="font-bold text-emerald-400">DEMO • GÜNCEL KAYIT SENARYOSU</span></div>
+          </div>
+        </div>
+
+        <!-- Physical Card Preview + Payload Output -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-4 flex flex-col sm:flex-row gap-4 items-center">
+          <!-- Tactile / High-Contrast Card -->
+          <div class="w-64 shrink-0 rounded-2xl bg-white text-slate-900 p-4 shadow-2xl border-4 border-teal-600 space-y-2.5" id="physicalCardBox">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-teal-800">ISO 21542 DÜĞÜM KARTI</span>
+              <span id="cardFloorTag" class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">KAT 1</span>
+            </div>
+            <div id="cardNodeTitle" class="text-sm font-extrabold text-slate-900 leading-tight">K1-D04 • Doğu Kavşağı</div>
+            <!-- SVG QR Matrix -->
+            <div id="qrSvgHolder" class="w-44 h-44 mx-auto bg-white p-1.5 border-2 border-slate-900 rounded-lg flex items-center justify-center"></div>
+            <!-- Braille Tactile Band -->
+            <div class="rounded-lg bg-slate-100 border border-slate-300 px-2.5 py-1.5 text-center">
+              <div id="cardBraille" class="text-base tracking-widest font-mono text-slate-900">⠍⠚ ⠙⠕⠛⠥ ⠉⠗</div>
+              <div class="text-[10px] text-slate-600 font-semibold">Kabartma Braille + Yön Oku: DOĞU M2</div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-600 font-medium">
+              <span id="cardTtlText">Güncelleme: Aralık 2026</span>
+              <span>ECC-Q (%25)</span>
+            </div>
+          </div>
+
+          <!-- Decoded Instruction & Signed Token -->
+          <div class="flex-1 w-full space-y-3">
+            <div id="staleWarningBox" class="hidden rounded-xl bg-amber-950/90 border border-amber-500/60 p-3 text-xs text-amber-200">
+              <b>Güncellik Uyarısı (TTL Aşıldı):</b> Kart üzerindeki zaman damgası 24 saati aşmıştır. Sistem varsayılan en düşük H/W oranlı yedek kaçış kolunu (M2 → Ç2 → TA-1) ihtiyatlı modda açar ve sorumlu birime yenileme uyarısı üretir.
+            </div>
+            <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-1.5">
+              <div class="text-[11px] font-bold text-teal-300 uppercase">Çözümlenen Sesli ve Görsel Tahliye Komutu</div>
+              <p id="qrDecodedSpeech" class="text-xs text-slate-100 leading-relaxed">"Bulunduğunuz nokta: 1. Kat Doğu Kavşağı. Merkez merdiven kapalıdır. Saat 3 yönünde 14 metre ilerleyip Doğu M2 kaçış merdiveninden zemin Ç2 çıkışına ininiz; 165 metre kuzeydoğudaki TA-1 Mahalle Parkı toplanma alanına ulaşınız."</p>
+              <button id="qrCardSpeakBtn" type="button" class="mt-1 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold transition">Kart Komutunu Seslendir (TTS)</button>
+            </div>
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-slate-400">İmzalı Çevrimdışı QR Yükü (Base64URL)</span>
+                <button id="copyTokenBtn" type="button" class="text-[11px] text-teal-300 hover:underline font-semibold">Örnek veriyi kopyala</button>
+              </div>
+              <div id="qrTokenBox" class="font-mono text-[11px] text-slate-300 break-all leading-snug"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: 4,000-RUN BENCHMARK & AHP ANALYTICS -->
+    <section id="viewAnalytics" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 glass-panel rounded-xl p-3">
+        <div>
+          <h2 class="text-sm font-bold text-white">4.000 Monte Carlo Koşusu (N = 360 Ajan) ve Kentsel AHP Darboğaz Bulguları</h2>
+          <p class="text-xs text-slate-400">Weidmann (1993) Hız-Yoğunluk + Jin (2008) Duman Görünürlüğü + Erdin vd. (2021) H/W Kentsel Kapanma Kriteri</p>
+        </div>
+        <button id="downloadCsvBtn" type="button" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold transition">20 Hücreli Deney Verisini İndir (CSV)</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="glass-panel rounded-2xl p-3.5">
+          <h3 class="text-xs font-bold text-slate-200 mb-2">Senaryolara Göre %95 Tahliye Süresi T₉₅ (s)</h3>
+          <div class="relative h-64"><canvas id="chartT95"></canvas></div>
+        </div>
+        <div class="glass-panel rounded-2xl p-3.5">
+          <h3 class="text-xs font-bold text-slate-200 mb-2">D4 Krizinde M2 Merdiveni Yoğunluğu ρ(t)</h3>
+          <div class="relative h-64"><canvas id="chartRho"></canvas></div>
+        </div>
+        <div class="glass-panel rounded-2xl p-3.5">
+          <h3 class="text-xs font-bold text-slate-200 mb-2">Kentsel Toplanma Alanları AHP Uygunluk (MUI)</h3>
+          <div class="relative h-64"><canvas id="chartAhp"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Compact Verified Summary Table -->
+      <div class="glass-panel rounded-2xl p-4 overflow-x-auto">
+        <h3 class="text-xs font-bold text-slate-200 mb-2.5">Birleşik Deprem Krizi (D4) Altında Beş Yönlendirme Rejiminin Karşılaştırması (n = 200 Tekrar Ort. ± SS)</h3>
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-700 text-slate-300">
+              <th class="py-2 pr-3">Yönlendirme Rejimi</th>
+              <th class="py-2 px-2 text-right">Bina Çıkışı T₉₅ (s)</th>
+              <th class="py-2 px-2 text-right">Toplanma T₉₅ (s)</th>
+              <th class="py-2 px-2 text-right">Düşük Görüş T₉₅ (s)</th>
+              <th class="py-2 px-2 text-right">Geri Dönüş (%)</th>
+              <th class="py-2 pl-2 text-right">Tepe ρ (kişi/m²)</th>
+            </tr>
+          </thead>
+          <tbody id="d4TableBody" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: 3B STL CAD İNCELEYİCİ & FİZİKSEL ATÖLYE MAKET GALERİSİ -->
+    <section id="viewMaket" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left 7 cols: Interactive Three.js 3D STL & Original P-O-D-H-T Tabletop Inspector -->
+        <div class="lg:col-span-7 glass-card rounded-2xl overflow-hidden border border-slate-800 flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/90">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-stlpart="all" class="stl-part-btn mode-btn active px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-700 text-slate-200">Tüm Modüler Kit</button>
+              <button type="button" data-stlpart="board" class="stl-part-btn mode-btn px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-700 text-slate-200">STL-01 Rota Tablası</button>
+              <button type="button" data-stlpart="blocks" class="stl-part-btn mode-btn px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-700 text-slate-200">STL-02 P-O-D-H-T Bloklar</button>
+              <button type="button" data-stlpart="plate" class="stl-part-btn mode-btn px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-700 text-slate-200">STL-04 Braille-QR Plaka</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="stlWireBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition">Tel Kafes: Kapalı</button>
+              <button id="downloadStlBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition">Kabartma QR Plaka (.STL) İndir</button>
+            </div>
+          </div>
+
+          <div id="stlThreeContainer" class="relative w-full h-[340px] sm:h-[390px] bg-slate-950">
+            <div class="pointer-events-none absolute top-3 left-3 z-10 rounded-xl bg-slate-950/85 border border-slate-700/80 px-3 py-2 text-xs space-y-0.5">
+              <div class="font-bold text-teal-300" id="stlHudTitle">Orijinal P–O–D–H–T Dokunsal Tahliye Kiti + ISO 21542 Braille-QR Plakası</div>
+              <div class="text-[11px] text-slate-300" id="stlHudMeta">5 Parçalı Modüler Baskı • 220×220 mm Tabla Uyumlu • Fare/Dokunma ile 360° Döndür</div>
+            </div>
+          </div>
+
+          <div class="px-4 py-3 border-t border-slate-800 bg-slate-900/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+              <label for="stlExplodeRange" class="text-slate-300 font-semibold whitespace-nowrap">Patlatılmış Montaj:</label>
+              <input id="stlExplodeRange" type="range" min="0" max="100" value="18" class="w-full accent-teal-400">
+              <span id="stlExplodeVal" class="font-mono text-teal-300 w-10 text-right">%18</span>
+            </div>
+            <span class="text-[11px] text-slate-400">PLA/PETG • 0,20 mm katman • Desteksiz üretim</span>
+          </div>
+        </div>
+
+        <!-- Right 5 cols: 5-Part STL Dimension Manifest Table -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-4 border border-slate-800 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">İmalata Hazır 5 Parçalı Modüler 3B STL Envanteri</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Orijinal 3B masaüstü işlev modeli ile bina–kent darboğaz maketinin 3B yazıcıya hazır parça ölçüleri.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-700 text-slate-300">
+                  <th class="py-1.5 pr-2">STL Parça Kodu</th>
+                  <th class="py-1.5 px-2 text-right">Ölçü (mm)</th>
+                  <th class="py-1.5 pl-2 text-right">Üçgen</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 text-slate-200">
+                <tr>
+                  <td class="py-2 pr-2"><span class="font-semibold text-teal-300">STL-01</span> Dokunsal 5 Koridor Tablası</td>
+                  <td class="py-2 px-2 text-right font-mono">129,2×210,0×6,7</td>
+                  <td class="py-2 pl-2 text-right font-mono">1.328</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-2"><span class="font-semibold text-amber-300">STL-02</span> P-O-D-H-T Kentsel Blok Seti</td>
+                  <td class="py-2 px-2 text-right font-mono">30,0×185,0×30,0</td>
+                  <td class="py-2 pl-2 text-right font-mono">550</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-2"><span class="font-semibold text-sky-300">STL-03</span> Dokunsal Seçim Küpü &amp; Piyonlar</td>
+                  <td class="py-2 px-2 text-right font-mono">106,4×42,0×36,2</td>
+                  <td class="py-2 pl-2 text-right font-mono">7.980</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-2"><span class="font-semibold text-emerald-300">STL-04</span> ISO 21542 Braille-QR Plakası</td>
+                  <td class="py-2 px-2 text-right font-mono">150,0×100,0×3,5</td>
+                  <td class="py-2 pl-2 text-right font-mono">6.984</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-2"><span class="font-semibold text-indigo-300">STL-05</span> 3 Kat Kesit &amp; H/W Sokak Maketi</td>
+                  <td class="py-2 px-2 text-right font-mono">190,0×135,0×39,0</td>
+                  <td class="py-2 pl-2 text-right font-mono">1.212</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 text-xs text-slate-300 space-y-1">
+            <div class="font-semibold text-teal-300">Fiziksel Maketten Dijital İkize Mekânsal Köprü</div>
+            <p class="leading-relaxed">Atölyede üretilen kabartma kentsel blok maketi ve Braille-QR düğüm kartları, iki ölçekli G=(V,E) çizgesindeki P (TA-1 Park, MUI=92,37), O (TA-2 Kampüs, MUI=78,88), H (TA-3 Sağlık, MUI=70,42), D (TA-4 Durak, MUI=51,15) ve T (TA-5 Ticari Aks, MUI=43,13) düğümleriyle birebir eşleştirilmiştir.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom: 4-Card Authentic Physical Maket & Original 3D Render Gallery -->
+      <div class="glass-card rounded-2xl p-4 border border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Atölye Fiziksel Maket İmalatı, Kabartma Braille-QR Prototipleri ve Orijinal 3B Renderlar</h3>
+            <p class="text-xs text-slate-400">Fiziksel kentsel koridor maketi yapım aşamaları, dokunsal rota kartı montajı ve 3B CAD sahne doğrulaması.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-teal-950 border border-teal-500/40 text-[11px] text-teal-300 font-semibold">Anonimleştirilmiş Özgün Atölye Kanıtları</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 overflow-hidden flex flex-col">
+            <div class="flex items-center justify-center min-h-24 p-3 bg-slate-800 text-slate-300 text-sm">Görsel bu herkese açık sürüme eklenmedi.</div>
+            <div class="p-2.5 text-xs space-y-0.5">
+              <div class="font-bold text-amber-300">1. H/W Kentsel Koridor Maketi İmalatı</div>
+              <p class="text-slate-400 text-[11px]">Kentsel yapı adaları, toplanma alanı tel sınırları ve dokunsal dönüş yaylarının atölye üretimi.</p>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 overflow-hidden flex flex-col">
+            <div class="flex items-center justify-center min-h-24 p-3 bg-slate-800 text-slate-300 text-sm">Görsel bu herkese açık sürüme eklenmedi.</div>
+            <div class="p-2.5 text-xs space-y-0.5">
+              <div class="font-bold text-teal-300">2. Bütünleşik Maket ve Harita Eşleştirmesi</div>
+              <p class="text-slate-400 text-[11px]">Kabartma mahalle maketinin kentsel risk haritaları ve yönlendirme kartlarıyla masaüstü entegrasyonu.</p>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 overflow-hidden flex flex-col">
+            <div class="flex items-center justify-center min-h-24 p-3 bg-slate-800 text-slate-300 text-sm">Görsel bu herkese açık sürüme eklenmedi.</div>
+            <div class="p-2.5 text-xs space-y-0.5">
+              <div class="font-bold text-sky-300">3. Kabartma Braille-QR Kart Montajı</div>
+              <p class="text-slate-400 text-[11px]">ISO 21542 dokunsal Braille alt şeritli karekod düğüm kartlarının fiziksel kesim ve telefon okuma testi.</p>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 overflow-hidden flex flex-col">
+            <div class="flex items-center justify-center min-h-24 p-3 bg-slate-800 text-slate-300 text-sm">Görsel bu herkese açık sürüme eklenmedi.</div>
+            <div class="p-2.5 text-xs space-y-0.5">
+              <div class="font-bold text-indigo-300">4. Orijinal 3B P-O-D-H-T Dijital Modeli</div>
+              <p class="text-slate-400 text-[11px]">5 kentsel işlev bloku (Park, Okul, Durak, Hastane, Ticari), dokunsal izler ve piyonların 3B CAD renderı.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    
+      <!-- V4_BLENDER_SCENE_GALLERY -->
+      <div class="glass-panel rounded-xl p-4 border border-red-800/40 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-red-300">Blender 4.2 / Cycles Düzenlenebilir 3B Sunum Sahnesi, STL-05 Kesiti ve 3B Güvenli Rota Kartları</h3>
+            <p class="text-xs text-slate-300">Atölye maketi + mevcut STL-01..05 parçaları + mor kılavuz rota (K1-D04 → M2 merdiveni → Ç2 çıkışı → P / TA-1 Mahalle Parkı) ve beş işlev alanı 3B kabartma kart standı</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-md bg-red-950/80 border border-red-500/40 text-[11px] font-semibold text-red-200">.BLEND + .FBX + .STL Doğrulandı</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900/90">
+            <div class="flex items-center justify-center min-h-24 p-3 bg-slate-800 text-slate-300 text-sm">Görsel bu herkese açık sürüme eklenmedi.</div>
+            <div class="p-2 text-[11px] text-slate-200"><b>1. Maket &amp; 3B Sahne Paftası:</b> Atölye maketi ile STL-01–04 ve taranabilir WebXR kartı eşleştirmesi.</div>
+          </div>
+          <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900/90">
+            <div class="flex items-center justify-center min-h-24 p-3 bg-slate-800 text-slate-300 text-sm">Görsel bu herkese açık sürüme eklenmedi.</div>
+            <div class="p-2 text-[11px] text-slate-200"><b>2. Kare 84 Rota Renderı:</b> Ç2 çıkışından P / TA-1 Mahalle Parkı'na mor rota hattı ve STL-04 plaka.</div>
+          </div>
+          <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900/90">
+            <div class="flex items-center justify-center min-h-24 p-3 bg-slate-800 text-slate-300 text-sm">Görsel bu herkese açık sürüme eklenmedi.</div>
+            <div class="p-2 text-[11px] text-slate-200"><b>3. STL-05 Kesit (Kare 68):</b> M1 merkez merdiven kapalı (✕), M2 doğu ve M3 batı açık.</div>
+          </div>
+          <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900/90">
+            <div class="flex items-center justify-center min-h-24 p-3 bg-slate-800 text-slate-300 text-sm">Görsel bu herkese açık sürüme eklenmedi.</div>
+            <div class="p-2 text-[11px] text-slate-200"><b>4. 3B Güvenli Rota Kartları:</b> P–O–D–H–T beş işlev alanı kabartma Braille &amp; çift yüz baskı standı.</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // GROUNDED SIMULATION DATASET (4,000 Runs + AHP CR=0.0032 + GUM N=10,000)
+    // =========================================================================
+    const BENCHMARK_DATA = {
+      D1: {
+        S0: { tb95: 98.9,  t95: 317.7, sd: 13.3, lowVis: 387.4, bt: 0.0,  haz: 0.0,  rho: 2.89 },
+        S1: { tb95: 83.9,  t95: 305.4, sd: 7.5,  lowVis: 364.1, bt: 0.0,  haz: 0.0,  rho: 1.94 },
+        S2: { tb95: 88.7,  t95: 308.4, sd: 10.4, lowVis: 375.7, bt: 0.0,  haz: 0.0,  rho: 2.36 },
+        S3: { tb95: 85.1,  t95: 307.9, sd: 7.2,  lowVis: 362.3, bt: 0.0,  haz: 0.0,  rho: 1.90 },
+        S4: { tb95: 85.0,  t95: 234.0, sd: 3.7,  lowVis: 252.7, bt: 0.0,  haz: 0.0,  rho: 2.05 }
+      },
+      D2: {
+        S0: { tb95: 126.9, t95: 300.7, sd: 7.6,  lowVis: 350.7, bt: 60.0, haz: 60.0, rho: 2.37 },
+        S1: { tb95: 153.5, t95: 316.5, sd: 12.9, lowVis: 371.2, bt: 9.0,  haz: 9.0,  rho: 4.56 },
+        S2: { tb95: 176.1, t95: 326.8, sd: 24.2, lowVis: 401.8, bt: 0.0,  haz: 0.0,  rho: 5.39 },
+        S3: { tb95: 122.5, t95: 320.3, sd: 11.2, lowVis: 358.8, bt: 0.0,  haz: 0.0,  rho: 3.81 },
+        S4: { tb95: 123.9, t95: 253.6, sd: 5.4,  lowVis: 270.1, bt: 0.0,  haz: 0.0,  rho: 4.09 }
+      },
+      D3: {
+        S0: { tb95: 123.1, t95: 317.5, sd: 10.0, lowVis: 403.2, bt: 0.0,  haz: 10.0, rho: 2.73 },
+        S1: { tb95: 110.0, t95: 314.6, sd: 7.3,  lowVis: 386.0, bt: 0.0,  haz: 10.0, rho: 1.83 },
+        S2: { tb95: 110.9, t95: 313.5, sd: 8.4,  lowVis: 389.1, bt: 0.0,  haz: 10.0, rho: 2.18 },
+        S3: { tb95: 106.1, t95: 311.3, sd: 7.5,  lowVis: 372.0, bt: 0.0,  haz: 10.0, rho: 1.68 },
+        S4: { tb95: 90.4,  t95: 239.1, sd: 4.4,  lowVis: 252.9, bt: 0.0,  haz: 0.0,  rho: 1.97 }
+      },
+      D4: {
+        S0: { tb95: 159.0, t95: 336.4, sd: 8.2,  lowVis: 402.9, bt: 73.7, haz: 76.4, rho: 2.14 },
+        S1: { tb95: 164.2, t95: 340.7, sd: 7.8,  lowVis: 408.5, bt: 70.5, haz: 73.5, rho: 1.99 },
+        S2: { tb95: 217.3, t95: 373.3, sd: 12.7, lowVis: 452.4, bt: 22.1, haz: 29.8, rho: 5.39 },
+        S3: { tb95: 150.6, t95: 319.3, sd: 15.7, lowVis: 382.1, bt: 0.0,  haz: 10.0, rho: 3.75 },
+        S4: { tb95: 130.8, t95: 259.2, sd: 5.9,  lowVis: 271.0, bt: 0.0,  haz: 0.0,  rho: 4.03 }
+      }
+    };
+
+    const URBAN_ZONES = [
+      { code: 'TA-1', name: 'Mahalle Parkı ve Açık Yeşil Alan', area: 4200, hw: 0.35, mui: 92.37, pClos: 5.8, pos: [26, 0, -16], color: 0x14b8a6 },
+      { code: 'TA-2', name: 'Komşu Eğitim Kampüsü Avlusu', area: 2100, hw: 0.75, mui: 78.88, pClos: 17.5, pos: [-25, 0, -14], color: 0x3b82f6 },
+      { code: 'TA-3', name: 'Sağlık Tesisi Ön Açık Alanı', area: 1350, hw: 0.95, mui: 70.42, pClos: 28.3, pos: [22, 0, 14], color: 0x0ea5e9 },
+      { code: 'TA-4', name: 'Toplu Ulaşım Aktarma Cephesi', area: 950, hw: 1.35, mui: 51.15, pClos: 57.7, pos: [-22, 0, 16], color: 0xd97706 },
+      { code: 'TA-5', name: 'Ticari Aks ve Çarşı Meydanı', area: 1100, hw: 1.70, mui: 43.13, pClos: 80.1, pos: [0, 0, 24], color: 0xef4444 }
+    ];
+
+    const QR_NODES = {
+      'K1-D04': {
+        floor: 'KAT 1', title: 'K1-D04 • Doğu Koridor Kavşağı', braille: '⠍⠚ ⠙⠕⠛⠥ ⠉⠗',
+        rawBytes: 187, compBytes: 164,
+        token: 'DEMO-YER-TUTUCU',
+        speech: 'Bulunduğunuz nokta: 1. Kat Doğu Kavşağı. Merkez M1 merdiveni kapalıdır. Saat 3 yönünde 14 metre ilerleyip Doğu M2 kaçış merdiveninden zemin Ç2 çıkışına ininiz; 165 metre kuzeydoğudaki TA-1 Mahalle Parkı toplanma alanına ulaşınız.'
+      },
+      'K2-B02': {
+        floor: 'KAT 2', title: 'K2-B02 • Batı Laboratuvar Önü', braille: '⠍⠓ ⠃⠁⠞⠊ ⠉⠓',
+        rawBytes: 191, compBytes: 168,
+        token: 'DEMO-YER-TUTUCU',
+        speech: 'Bulunduğunuz nokta: 2. Kat Batı Koridoru. Yoğunluğu dengelemek için saat 9 yönünde 11 metre ilerleyerek Batı M3 kaçış merdivenini kullanınız; Ç3 çıkışından geniş çevre kaldırımını izleyerek TA-1 Park alanına geçiniz.'
+      },
+      'Z-LOBI': {
+        floor: 'ZEMİN', title: 'Z-LOBI • Ana Giriş Ayrımı', braille: '⠵ ⠇⠕⠃⠊ ⠉⠗',
+        rawBytes: 182, compBytes: 159,
+        token: 'DEMO-YER-TUTUCU',
+        speech: 'Bulunduğunuz nokta: Zemin Lobi. Ön cephe Ç1 sokağında bina yüksekliği yol genişliği oranı 1,45 olup enkaz kapanma riski bulunmaktadır. Doğu bahçe kapısı Ç2 üzerinden TA-1 Mahalle Parkına yöneliniz.'
+      },
+      'C2-KAPISI': {
+        floor: 'DIŞ AĞ', title: 'Ç2 • Doğu Bahçe Çıkışı (H/W=0,42)', braille: '⠉⠚ ⠏⠁⠗⠅ ⠞⠁⠁',
+        rawBytes: 179, compBytes: 156,
+        token: 'DEMO-YER-TUTUCU',
+        speech: 'Binadan güvenle çıktınız. Önünüzdeki 16 metre genişlikli koridorun kapanma olasılığı yüzde 5,8 ile en düşük seviyededir. Hissedilebilir yüzeyi izleyerek 165 metre ilerideki TA-1 Mahalle Parkına devam ediniz.'
+      },
+      'C1-DAR': {
+        floor: 'UYARI', title: 'Ç1 • Dar Sokak Girişi (H/W=1,45)', braille: '⠥⠽⠁⠗⠊ ⠙⠕⠛⠥',
+        rawBytes: 194, compBytes: 171,
+        token: 'DEMO-YER-TUTUCU',
+        speech: 'Dikkat: Güney ticari aksında bina yüksekliği yol genişliği oranı 1,70 olup cephe düşme riski yüksektir. Güneye inmeyiniz; doğu çevre yaya hattından 28 metre ek mesafeyle TA-1 Mahalle Parkına geçiniz.'
+      }
+    };
+
+    const state = {
+      activeTab: 'sim',
+      scenario: 'D4',
+      regime: 'S4',
+      camMode: 'orbit', // orbit | fps | vr
+      m1Blocked: true,
+      smokeActive: true,
+      netOutage: true,
+      streetDebris: true,
+      audioOn: false,
+      qrNode: 'K1-D04',
+      qrStale: false,
+      simTime: 0,
+      fpsPos: { x: -4.0, y: 4.3, z: 0.0, yaw: -Math.PI / 2 },
+      orbitAngle: 0.68,
+      orbitPitch: 0.54,
+      orbitDist: 42
+    };
+
+    function fmtTr(n, d = 1) {
+      return Number(n).toFixed(d).replace('.', ',');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBar');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    // =========================================================================
+    // WEB AUDIO API 3D HRTF SPATIAL BEACON & TURKISH TTS
+    // =========================================================================
+    let audioCtx = null;
+    let pannerNode = null;
+    let beaconTimer = null;
+
+    function initSpatialAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        audioCtx = new AC();
+        pannerNode = audioCtx.createPanner();
+        pannerNode.panningModel = 'HRTF';
+        pannerNode.distanceModel = 'inverse';
+        pannerNode.refDistance = 2;
+        pannerNode.maxDistance = 60;
+        pannerNode.rolloffFactor = 0.9;
+        pannerNode.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return true;
+    }
+
+    function pulseSpatialBeacon() {
+      if (!state.audioOn || !audioCtx || !pannerNode) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      // Dual-chime ISO-inspired directional locator (660 Hz -> 880 Hz)
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(pannerNode);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    }
+
+    function updateSpatialAudioListener() {
+      // Target safe beacon position: East Stairwell M2 (x=8, y=4, z=-2) -> TA-1 (x=26, y=1, z=-16)
+      const target = state.m1Blocked ? { x: 8.5, y: 4.0, z: -2.5 } : { x: 0.0, y: 4.0, z: 4.0 };
+      const px = state.camMode === 'orbit' ? 0 : state.fpsPos.x;
+      const pz = state.camMode === 'orbit' ? 6 : state.fpsPos.z;
+      const yaw = state.camMode === 'orbit' ? 0 : state.fpsPos.yaw;
+
+      const dx = target.x - px;
+      const dz = target.z - pz;
+      const worldAngle = Math.atan2(dx, -dz);
+      let relDeg = ((worldAngle - (-yaw)) * 180 / Math.PI) % 360;
+      if (relDeg > 180) relDeg -= 360;
+      if (relDeg < -180) relDeg += 360;
+
+      const dirLabel = Math.abs(relDeg) < 15 ? 'İleri' : (relDeg > 0 ? 'Sağ' : 'Sol');
+      document.getElementById('kpiAzimuth').textContent = (relDeg >= 0 ? '+' : '') + Math.round(relDeg) + '° ' + dirLabel;
+
+      if (audioCtx && pannerNode) {
+        pannerNode.positionX.setValueAtTime(target.x, audioCtx.currentTime);
+        pannerNode.positionY.setValueAtTime(target.y, audioCtx.currentTime);
+        pannerNode.positionZ.setValueAtTime(target.z, audioCtx.currentTime);
+        const listener = audioCtx.listener;
+        const fx = Math.sin(-yaw);
+        const fz = -Math.cos(-yaw);
+        if (listener.positionX) {
+          listener.positionX.setValueAtTime(px, audioCtx.currentTime);
+          listener.positionY.setValueAtTime(4.2, audioCtx.currentTime);
+          listener.positionZ.setValueAtTime(pz, audioCtx.currentTime);
+          listener.forwardX.setValueAtTime(fx, audioCtx.currentTime);
+          listener.forwardY.setValueAtTime(0, audioCtx.currentTime);
+          listener.forwardZ.setValueAtTime(fz, audioCtx.currentTime);
+        }
+      }
+    }
+
+    function speakTurkish(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Tarayıcı sesli okuma (TTS) birimini desteklemiyor; yazılı komut güncellendi.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'tr-TR';
+      u.rate = 1.02;
+      window.speechSynthesis.speak(u);
+      showToast('Türkçe sesli tahliye yönergesi okunuyor...');
+    }
+
+    // =========================================================================
+    // THREE.JS 3D DIGITAL TWIN + STEREO VR RENDERER
+    // =========================================================================
+    let scene, camera, eyeLeftCam, eyeRightCam, renderer, xrRig;
+    let preXrMode = 'orbit';
+    const xrButton = () => document.getElementById('xrDeviceBtn');
+    const xrMessage = text => { document.getElementById('xrDeviceStatus').textContent = text; };
+    async function setupImmersiveXR() {
+      if (!renderer || !window.isSecureContext || !navigator.xr) {
+        xrMessage('Bu tarayıcıda başlık modu yok. 3B kampüs ve koridor görünümü kullanılabilir.');
+        return;
+      }
+      try {
+        if (!await navigator.xr.isSessionSupported('immersive-vr')) {
+          xrMessage('Bu cihazda WebXR başlığı algılanmadı. 3B kampüs ve koridor görünümü açık.');
+          return;
+        }
+      } catch {
+        xrMessage('WebXR başlık desteği doğrulanamadı. 3B görünüm açık.');
+        return;
+      }
+      xrButton().disabled = false;
+      xrMessage('Uyumlu başlık algılandı. Başlıkta sabit bir gözlem noktasından sahneye bakabilirsiniz.');
+      xrButton().addEventListener('click', async () => {
+        const running = renderer.xr.getSession();
+        if (running) { await running.end(); return; }
+        xrButton().disabled = true;
+        let session;
+        try {
+          session = await navigator.xr.requestSession('immersive-vr', {requiredFeatures:['local-floor']});
+          preXrMode = state.camMode;
+          xrRig.position.set(-4, 3.2, 0);
+          xrRig.rotation.set(0, -Math.PI / 2, 0);
+          camera.position.set(0,0,0);
+          camera.rotation.set(0,0,0);
+          renderer.xr.setReferenceSpaceType('local-floor');
+          renderer.setScissorTest(false);
+          session.addEventListener('end', () => {
+            xrRig.position.set(0,0,0);
+            xrRig.rotation.set(0,0,0);
+            setCameraMode(preXrMode);
+            xrButton().textContent = 'WebXR Başlık';
+            xrMessage('Başlık oturumu kapandı. 3B görünüm açık.');
+          }, {once:true});
+          await renderer.xr.setSession(session);
+          xrButton().textContent = 'WebXR’den çık';
+          xrMessage('WebXR başlık oturumu açık. Kapatmak için başlık sistem menüsünü veya çıkış düğmesini kullanın.');
+        } catch (err) {
+          if (session) await session.end().catch(() => {});
+          xrMessage('Başlık oturumu açılamadı. İzinleri ve başlık tarayıcısını kontrol edin; 3B görünüm kullanılabilir.');
+        } finally { xrButton().disabled = false; }
+      });
+    }
+    let m1BarrierMesh, c1DebrisMesh, smokeParticles, routeLineSafe, routeLineBad;
+    const agents = [];
+
+    function initThreeScene() {
+      const container = document.getElementById('threeContainer');
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 460;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x09101d);
+      scene.fog = new THREE.FogExp2(0x1e293b, 0.018);
+
+      camera = new THREE.PerspectiveCamera(55, w / h, 0.2, 220);
+      eyeLeftCam = new THREE.PerspectiveCamera(65, (w / 2) / h, 0.2, 220);
+      eyeRightCam = new THREE.PerspectiveCamera(65, (w / 2) / h, 0.2, 220);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      xrRig = new THREE.Group();
+      xrRig.add(camera);
+      scene.add(xrRig);
+      renderer.xr.enabled = true;
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
+
+      const amb = new THREE.AmbientLight(0xdbeafe, 0.72);
+      scene.add(amb);
+      const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+      dir.position.set(22, 36, 18);
+      scene.add(dir);
+
+      // Urban Ground Plane & Grid
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(90, 75),
+        new THREE.MeshLambertMaterial({ color: 0x0f172a })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(84, 42, 0x1e3a5f, 0x172554);
+      grid.position.y = 0.02;
+      scene.add(grid);
+
+      // Build 3-Story Cutaway Educational Building (x: -10..10, z: -4..4, floors y=0, 3.2, 6.4)
+      const slabMat = new THREE.MeshLambertMaterial({ color: 0x334155, transparent: true, opacity: 0.78 });
+      const wallMat = new THREE.MeshLambertMaterial({ color: 0x475569, transparent: true, opacity: 0.45 });
+      for (let fl = 0; fl < 3; fl++) {
+        const y = fl * 3.2;
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(20, 0.22, 8), slabMat);
+        slab.position.set(0, y + 0.11, 0);
+        scene.add(slab);
+
+        // Back wall & room dividers
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(20, 2.9, 0.2), wallMat);
+        backWall.position.set(0, y + 1.55, -3.9);
+        scene.add(backWall);
+
+        for (let rx = -6; rx <= 6; rx += 6) {
+          const div = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.8, 3.4), wallMat);
+          div.position.set(rx, y + 1.5, -2.1);
+          scene.add(div);
+        }
+
+        // Wall Dynamic QR Glowing Plates
+        const qrMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf });
+        for (let qx of [-5, 0, 5]) {
+          const qrPlate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.08), qrMat);
+          qrPlate.position.set(qx, y + 1.45, -0.35);
+          scene.add(qrPlate);
+        }
+      }
+
+      // 3 Stairwells: M1 Center (x=0, z=3.2), M2 East (x=8.8, z=-1.5), M3 West (x=-8.8, z=-1.5)
+      const stairConfigs = [
+        { x: 0, z: 3.1, color: 0xef4444, w: 2.0 },
+        { x: 8.8, z: -1.2, color: 0x14b8a6, w: 1.6 },
+        { x: -8.8, z: -1.2, color: 0x38bdf8, w: 1.4 }
+      ];
+      stairConfigs.forEach(sc => {
+        const pillar = new THREE.Mesh(
+          new THREE.BoxGeometry(sc.w, 9.6, 2.0),
+          new THREE.MeshLambertMaterial({ color: sc.color, transparent: true, opacity: 0.35 })
+        );
+        pillar.position.set(sc.x, 4.8, sc.z);
+        scene.add(pillar);
+      });
+
+      // M1 Red Hazard Blockage Marker
+      m1BarrierMesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(1.15, 0),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, wireframe: false })
+      );
+      m1BarrierMesh.position.set(0, 3.9, 2.8);
+      scene.add(m1BarrierMesh);
+
+      // C1 Narrow Street H/W=1.45 Tall Adjacent Buildings + Debris Marker
+      const narrowBldgMat = new THREE.MeshLambertMaterial({ color: 0x3f1d2e, transparent: true, opacity: 0.72 });
+      const bLeft = new THREE.Mesh(new THREE.BoxGeometry(5.5, 13, 8), narrowBldgMat);
+      bLeft.position.set(-4.8, 6.5, 13.5);
+      scene.add(bLeft);
+      const bRight = new THREE.Mesh(new THREE.BoxGeometry(5.5, 13, 8), narrowBldgMat);
+      bRight.position.set(4.8, 6.5, 13.5);
+      scene.add(bRight);
+
+      c1DebrisMesh = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(1.35, 0),
+        new THREE.MeshLambertMaterial({ color: 0xdc2626 })
+      );
+      c1DebrisMesh.position.set(0, 1.1, 11.5);
+      scene.add(c1DebrisMesh);
+
+      // 5 Urban Destination Zones (TA-1..TA-5)
+      URBAN_ZONES.forEach(z => {
+        const pad = new THREE.Mesh(
+          new THREE.CylinderGeometry(3.4, 3.4, 0.25, 24),
+          new THREE.MeshLambertMaterial({ color: z.color, transparent: true, opacity: 0.78 })
+        );
+        pad.position.set(z.pos[0], 0.14, z.pos[2]);
+        scene.add(pad);
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(3.6, 4.0, 28),
+          new THREE.MeshBasicMaterial({ color: z.color, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(z.pos[0], 0.06, z.pos[2]);
+        scene.add(ring);
+      });
+
+      // Glowing Route Polylines (Safe A* East M2->C2->TA-1 vs Blocked M1->C1->TA-5)
+      const safePts = [
+        new THREE.Vector3(-4, 3.6, 0.5),
+        new THREE.Vector3(8.8, 3.6, -1.2),
+        new THREE.Vector3(8.8, 0.4, -1.2),
+        new THREE.Vector3(15.5, 0.4, -7.5),
+        new THREE.Vector3(26, 0.4, -16)
+      ];
+      routeLineSafe = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(safePts),
+        new THREE.LineBasicMaterial({ color: 0x2dd4bf, linewidth: 3 })
+      );
+      scene.add(routeLineSafe);
+
+      const badPts = [
+        new THREE.Vector3(-2, 3.6, 0.8),
+        new THREE.Vector3(0, 3.6, 3.1),
+        new THREE.Vector3(0, 0.4, 5.0),
+        new THREE.Vector3(0, 0.4, 24)
+      ];
+      routeLineBad = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(badPts),
+        new THREE.LineBasicMaterial({ color: 0xef4444, linewidth: 2 })
+      );
+      scene.add(routeLineBad);
+
+      // Smoke Particle Cloud inside corridors
+      const smokeGeo = new THREE.BufferGeometry();
+      const sCoords = [];
+      for (let i = 0; i < 220; i++) {
+        sCoords.push((Math.random() - 0.5) * 19, 0.6 + Math.random() * 8.5, (Math.random() - 0.5) * 7);
+      }
+      smokeGeo.setAttribute('position', new THREE.Float32BufferAttribute(sCoords, 3));
+      smokeParticles = new THREE.Points(
+        smokeGeo,
+        new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.55, transparent: true, opacity: 0.45 })
+      );
+      scene.add(smokeParticles);
+
+      // Spawn 72 Visual Representative Agents (representing N = 360 occupants, 1:5 scale)
+      const agGeo = new THREE.SphereGeometry(0.28, 10, 10);
+      for (let i = 0; i < 72; i++) {
+        const lowV = i < 10;
+        const mesh = new THREE.Mesh(
+          agGeo,
+          new THREE.MeshBasicMaterial({ color: lowV ? 0xfbbf24 : 0x38bdf8 })
+        );
+        const fl = i % 3;
+        const side = (i % 2 === 0) ? 1 : -1;
+        scene.add(mesh);
+        agents.push({
+          mesh,
+          floor: fl,
+          progress: Math.random(),
+          speed: 0.09 + Math.random() * 0.05,
+          branch: side > 0 ? 'M2' : 'M3',
+          lowV
+        });
+      }
+
+      // Orbit drag controls on canvas
+      let dragging = false, prevX = 0, prevY = 0;
+      renderer.domElement.addEventListener('pointerdown', e => {
+        dragging = true; prevX = e.clientX; prevY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      window.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const dx = (e.clientX - prevX) * 0.008;
+        const dy = (e.clientY - prevY) * 0.006;
+        prevX = e.clientX; prevY = e.clientY;
+        if (state.camMode === 'orbit') {
+          state.orbitAngle -= dx;
+          state.orbitPitch = Math.max(0.18, Math.min(1.28, state.orbitPitch + dy));
+        } else {
+          state.fpsPos.yaw -= dx * 1.2;
+        }
+      });
+      renderer.domElement.addEventListener('wheel', e => {
+        if (state.camMode === 'orbit') {
+          state.orbitDist = Math.max(18, Math.min(68, state.orbitDist + e.deltaY * 0.03));
+        }
+      }, { passive: true });
+
+      window.addEventListener('resize', handleResize);
+    }
+
+    function handleResize() {
+      if (!renderer || !camera || renderer.xr.isPresenting) return;
+      const container = document.getElementById('threeContainer');
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 460;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      eyeLeftCam.aspect = (w / 2) / h;
+      eyeLeftCam.updateProjectionMatrix();
+      eyeRightCam.aspect = (w / 2) / h;
+      eyeRightCam.updateProjectionMatrix();
+    }
+
+    function agentPositionOnPath(ag) {
+      const p = ag.progress;
+      const useStaticFail = (state.regime === 'S0' || (state.regime === 'S1' && state.netOutage)) && state.m1Blocked && (ag.branch === 'M2' && !ag.lowV);
+      if (useStaticFail) {
+        // Walks toward blocked M1, then backtracks at p=0.45 toward M2!
+        const y = ag.floor * 3.2 + 0.55;
+        if (p < 0.42) {
+          const t = p / 0.42;
+          return new THREE.Vector3(-5 + t * 5, y, 0.6 + t * 2.2);
+        } else if (p < 0.68) {
+          const t = (p - 0.42) / 0.26;
+          return new THREE.Vector3(t * 8.8, y, 2.8 - t * 4.0);
+        } else {
+          const t = (p - 0.68) / 0.32;
+          return new THREE.Vector3(8.8 + t * 17, (1 - t) * y + 0.5, -1.2 - t * 14.8);
+        }
+      }
+
+      // Balanced S3/S4 or M2-heavy S2 flow
+      const goEast = (state.regime === 'S2') ? true : (ag.branch === 'M2');
+      const sx = goEast ? 8.8 : -8.8;
+      const dest = goEast ? { x: 26, z: -16 } : (state.regime === 'S4' || state.regime === 'S3' ? { x: -25, z: -14 } : { x: -22, z: 16 });
+      const y0 = ag.floor * 3.2 + 0.55;
+
+      if (p < 0.34) {
+        const t = p / 0.34;
+        return new THREE.Vector3((goEast ? -3 : 3) + t * (sx - (goEast ? -3 : 3)), y0, 0.5 - t * 1.7);
+      } else if (p < 0.62) {
+        const t = (p - 0.34) / 0.28;
+        return new THREE.Vector3(sx, y0 * (1 - t) + 0.5, -1.2);
+      } else {
+        const t = (p - 0.62) / 0.38;
+        return new THREE.Vector3(sx + t * (dest.x - sx), 0.5, -1.2 + t * (dest.z + 1.2));
+      }
+    }
+
+    function drawRouteFallback() {
+      const container = document.getElementById('threeContainer');
+      const blocked = state.m1Blocked, side = state.streetDebris;
+      const path = blocked ? 'M146 159 L172 116 H315 L346 159 L402 250 H620' : 'M146 159 H246 L402 250 H620';
+      const alt = blocked ? 'M146 159 H246' : '';
+      if (!document.getElementById('xrRouteFallback')) {
+        const panel = document.createElement('div');
+        panel.id = 'xrRouteFallback';
+        panel.style.cssText = 'height:100%;display:grid;place-items:center;background:#111b2d;padding:50px 10px 24px;';
+        container.prepend(panel);
+      }
+      document.getElementById('xrRouteFallback').innerHTML = `<svg viewBox="0 0 720 355" style="width:100%;height:100%;max-width:780px" role="img" aria-label="Ölçeksiz rota krokisi. ${blocked?'M1 kapalı; K1-D04 konumundan M2, Ç2 ve TA-1 sırasını izleyin.':'M1 açık; örnek rota M1, Ç2 ve TA-1 sırasını izler.'}">
+       <rect x="10" y="15" width="700" height="324" rx="20" fill="#142139" stroke="#334b71"/>
+       <rect x="55" y="82" width="360" height="136" rx="16" fill="#223553" stroke="#48648b"/>
+       <rect x="388" y="218" width="290" height="90" rx="16" fill="#193f3b" stroke="#39756d"/>
+       <g font-family="sans-serif" font-size="18" font-weight="bold" fill="#dfe9fd">
+        <text x="73" y="115">1. kat · Okul</text><text x="422" y="288">Zemin · Mahalle</text>
+       </g>
+       <path d="${path}" stroke="#bca1ff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+       <path d="${alt}" stroke="#f47583" stroke-width="4" fill="none" stroke-dasharray="7 7" opacity=".8"/>
+       <g font-family="sans-serif" font-size="17" font-weight="bold" fill="#f5f6ff" text-anchor="middle">
+        <circle cx="146" cy="159" r="8" fill="#e6d9ff"/><text x="146" y="190">K1-D04</text>
+        <circle cx="246" cy="159" r="9" fill="${blocked?'#ef717e':'#c2a6ff'}"/><text x="246" y="140">${blocked?'M1 kapalı':'M1 açık'}</text>
+        <circle cx="346" cy="159" r="8" fill="${blocked?'#d9c7ff':'#6d7b97'}"/><text x="346" y="190">M2</text>
+        <circle cx="402" cy="250" r="8" fill="#ddcbff"/><text x="432" y="237">Ç2</text>
+        <circle cx="620" cy="250" r="9" fill="#9ef1c9"/><text x="620" y="234">TA-1 Park</text>
+       </g><text x="38" y="316" font-family="sans-serif" font-size="15" fill="#c4d1e5">Ölçeksiz kroki${side?' · Ç1 sokak engeli senaryosu':''}</text>
+      </svg>`;
+    }
+    function showGraphicsFallback() {
+      renderer = undefined;
+      xrMessage('Bu cihazda WebGL başlayamadı. Rota krokisi ve QR kartı çalışıyor; 3B ve başlık görünümü için WebGL destekli bir cihaz açın.');
+      for (const id of ['camOrbitBtn','camFpsBtn','camVrBtn','xrDeviceBtn']) document.getElementById(id).disabled = true;
+      const stl = document.getElementById('tabMaketBtn');
+      stl.disabled = true;
+      stl.title = '3B maket görüntüsü için WebGL gerekir';
+      const tag = document.getElementById('hudClock');
+      tag.textContent = 'Rota krokisi';
+      drawRouteFallback();
+    }
+
+    function animateLoop() {
+      if (!renderer || !scene) return;
+
+      const dt = 0.016;
+      state.simTime = (state.simTime + dt) % 360;
+      document.getElementById('hudClock').textContent = 't = ' + fmtTr(state.simTime, 1) + ' s';
+
+      m1BarrierMesh.visible = state.m1Blocked;
+      m1BarrierMesh.rotation.y += 0.03;
+      c1DebrisMesh.visible = state.streetDebris;
+      routeLineBad.visible = state.m1Blocked || state.streetDebris;
+      smokeParticles.visible = state.smokeActive;
+      scene.fog.density = state.smokeActive ? (state.camMode === 'orbit' ? 0.015 : 0.065) : 0.006;
+
+      // Advance agents
+      const speedMul = (state.smokeActive && state.regime !== 'S4') ? 0.65 : 1.0;
+      agents.forEach(ag => {
+        ag.progress += dt * ag.speed * speedMul;
+        if (ag.progress >= 1.0) ag.progress -= 1.0;
+        ag.mesh.position.copy(agentPositionOnPath(ag));
+      });
+
+      if (renderer.xr.isPresenting) {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      // Position active camera
+      if (state.camMode === 'orbit') {
+        camera.position.set(
+          Math.sin(state.orbitAngle) * Math.cos(state.orbitPitch) * state.orbitDist,
+          Math.sin(state.orbitPitch) * state.orbitDist,
+          Math.cos(state.orbitAngle) * Math.cos(state.orbitPitch) * state.orbitDist
+        );
+        camera.lookAt(2, 2.5, -1);
+      } else {
+        camera.position.set(state.fpsPos.x, state.fpsPos.y, state.fpsPos.z);
+        const lx = state.fpsPos.x + Math.sin(-state.fpsPos.yaw) * 5;
+        const lz = state.fpsPos.z - Math.cos(-state.fpsPos.yaw) * 5;
+        camera.lookAt(lx, state.fpsPos.y - 0.15, lz);
+      }
+
+      updateSpatialAudioListener();
+
+      const container = document.getElementById('threeContainer');
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 460;
+
+      if (state.camMode === 'vr') {
+        renderer.setScissorTest(true);
+        // Left & Right Stereo Offset (IPD = 0.064 m scaled)
+        const rightVec = new THREE.Vector3(Math.cos(-state.fpsPos.yaw), 0, Math.sin(-state.fpsPos.yaw));
+        eyeLeftCam.position.copy(camera.position).addScaledVector(rightVec, -0.12);
+        eyeRightCam.position.copy(camera.position).addScaledVector(rightVec, 0.12);
+        const lookTarget = new THREE.Vector3(
+          camera.position.x + Math.sin(-state.fpsPos.yaw) * 8,
+          camera.position.y - 0.15,
+          camera.position.z - Math.cos(-state.fpsPos.yaw) * 8
+        );
+        eyeLeftCam.lookAt(lookTarget);
+        eyeRightCam.lookAt(lookTarget);
+
+        renderer.setViewport(0, 0, w / 2, h);
+        renderer.setScissor(0, 0, w / 2, h);
+        renderer.render(scene, eyeLeftCam);
+
+        renderer.setViewport(w / 2, 0, w / 2, h);
+        renderer.setScissor(w / 2, 0, w / 2, h);
+        renderer.render(scene, eyeRightCam);
+        renderer.setScissorTest(false);
+      } else {
+        renderer.setViewport(0, 0, w, h);
+        renderer.render(scene, camera);
+      }
+    }
+
+    // =========================================================================
+    // UI STATE SYNC, PROCEDURAL SVG QR & CHARTS
+    // =========================================================================
+    function resolveMatchingScenario() {
+      if (!state.m1Blocked && !state.smokeActive && !state.streetDebris) return 'D1';
+      if (state.m1Blocked && !state.smokeActive && !state.streetDebris) return 'D2';
+      if (!state.m1Blocked && state.smokeActive && !state.streetDebris) return 'D3';
+      return 'D4';
+    }
+
+    function updateSimHudAndKpis() {
+      if (!renderer) drawRouteFallback();
+      const effScen = resolveMatchingScenario();
+      const row = BENCHMARK_DATA[effScen][state.regime];
+      const refS0 = BENCHMARK_DATA[effScen].S0;
+
+      document.getElementById('kpiT95').textContent = fmtTr(row.t95, 1) + ' s';
+      document.getElementById('kpiT95Sub').textContent = 'Bina Çıkışı: ' + fmtTr(row.tb95, 1) + ' s (±' + fmtTr(row.sd, 1) + ')';
+      document.getElementById('kpiLowVis').textContent = fmtTr(row.lowVis, 1) + ' s';
+      const diffLv = row.lowVis - refS0.lowVis;
+      document.getElementById('kpiLowVisSub').textContent = diffLv < 0
+        ? "S₀'a göre " + fmtTr(diffLv, 1) + ' s kazanç'
+        : (diffLv === 0 ? 'Referans S₀ düzeyi' : '+' + fmtTr(diffLv, 1) + ' s gecikme');
+      document.getElementById('kpiBacktrack').textContent = '%' + fmtTr(row.bt, 1);
+      document.getElementById('kpiHazard').textContent = '%' + fmtTr(row.haz, 1);
+      document.getElementById('kpiRho').textContent = fmtTr(row.rho, 2) + ' kişi/m²';
+      document.getElementById('kpiRhoSub').textContent = row.rho >= 4.5 ? 'Kritik Darboğaz Yığılması!' : 'Akış Sürekliliği Korundu';
+
+      if (state.regime === 'S4' || state.regime === 'S3') {
+        document.getElementById('kpiTargetTA').textContent = 'TA-1 Mahalle Parkı';
+        document.getElementById('kpiTargetSub').textContent = 'MUI: 92,4 • H/W: 0,35';
+        document.getElementById('hudBadge').textContent = state.regime === 'S4' ? 'ÇEVRİMDIŞI İMZALI QR + HRTF' : 'RİSK AĞIRLIKLI A*';
+        document.getElementById('hudRouteText').textContent = state.m1Blocked
+          ? 'Aktif Rota: K1/K2 → M2 (%54) & M3 (%46) → Ç2 (H/W=0,42) → TA-1 Park (165 m)'
+          : 'Aktif Rota: M1/M2/M3 Kapasite Dengeli Dağıtım → Ç2 → TA-1 Park';
+      } else if (state.regime === 'S2') {
+        document.getElementById('kpiTargetTA').textContent = 'TA-1 / TA-5 (H/W Duyarsız)';
+        document.getElementById('kpiTargetSub').textContent = 'M2 Yığılması: 5,39 kişi/m²';
+        document.getElementById('hudBadge').textContent = 'SALT MESAFE DIJKSTRA';
+        document.getElementById('hudRouteText').textContent = 'Uyarı: Üst katların %78\'i en yakın M2 merdivenine yüklendi; ikincil darboğaz oluştu!';
+      } else {
+        document.getElementById('kpiTargetTA').textContent = state.streetDebris ? 'TA-5 Dar Aks Sapması' : 'TA-1 / TA-5 Karma';
+        document.getElementById('kpiTargetSub').textContent = state.netOutage && state.regime === 'S1' ? 'Bulut QR Zaman Aşımı!' : 'Statik Görsel Tabela';
+        document.getElementById('hudBadge').textContent = state.regime === 'S1' ? 'BULUT QR (AĞ KESİK)' : 'STATİK GÖRSEL LEVHA';
+        document.getElementById('hudRouteText').textContent = state.m1Blocked
+          ? 'Uyarı: Kapalı M1 merdivenine yönelenlerin %70+ bölümü geri dönmek zorunda kaldı!'
+          : 'Sabit görsel acil çıkış yönlendirmesi aktif.';
+      }
+
+      const alerts = [];
+      if (state.m1Blocked) alerts.push('M1 kapalı');
+      if (state.smokeActive) alerts.push('Görüş V≤1,4 m');
+      if (state.netOutage) alerts.push('%85 ağ kesik');
+      if (state.streetDebris) alerts.push('Ç1 H/W=1,45 riskli');
+      document.getElementById('hudAlertText').textContent = alerts.length
+        ? 'Aktif Kısıtlar: ' + alerts.join(' • ')
+        : 'Açık tahliye ağı: Aktif fiziksel engel bulunmuyor.';
+
+      document.querySelectorAll('.scen-btn').forEach(b => b.classList.toggle('active', b.dataset.scen === state.scenario));
+      document.querySelectorAll('.reg-btn').forEach(b => b.classList.toggle('active', b.dataset.reg === state.regime));
+    }
+
+    function applyScenarioPreset(sc) {
+      state.scenario = sc;
+      if (sc === 'D1') { state.m1Blocked = false; state.smokeActive = false; state.netOutage = false; state.streetDebris = false; }
+      if (sc === 'D2') { state.m1Blocked = true;  state.smokeActive = false; state.netOutage = false; state.streetDebris = false; }
+      if (sc === 'D3') { state.m1Blocked = false; state.smokeActive = true;  state.netOutage = false; state.streetDebris = false; }
+      if (sc === 'D4') { state.m1Blocked = true;  state.smokeActive = true;  state.netOutage = true;  state.streetDebris = true;  }
+      document.getElementById('chkM1Block').checked = state.m1Blocked;
+      document.getElementById('chkSmoke').checked = state.smokeActive;
+      document.getElementById('chkNetOut').checked = state.netOutage;
+      document.getElementById('chkStreetDebris').checked = state.streetDebris;
+      updateSimHudAndKpis();
+    }
+
+    function setCameraMode(mode) {
+      state.camMode = mode;
+      document.getElementById('camOrbitBtn').classList.toggle('active', mode === 'orbit');
+      document.getElementById('camFpsBtn').classList.toggle('active', mode === 'fps');
+      document.getElementById('camVrBtn').classList.toggle('active', mode === 'vr');
+      document.getElementById('vrDivider').classList.toggle('hidden', mode !== 'vr');
+      document.getElementById('fpsControlsOverlay').classList.toggle('hidden', mode === 'orbit');
+      handleResize();
+      if (mode === 'vr') {
+        showToast('Stereo VR bölünmüş ekran aktif: Telefonunuzu VR gözlüğe yerleştirip yön tuşlarıyla ilerleyebilirsiniz.');
+      }
+    }
+
+    function moveFps(forwardDelta, yawDelta) {
+      if (!renderer) return;
+      if (state.camMode === 'orbit') setCameraMode('fps');
+      state.fpsPos.yaw += yawDelta;
+      state.fpsPos.x = Math.max(-28, Math.min(28, state.fpsPos.x + Math.sin(-state.fpsPos.yaw) * forwardDelta));
+      state.fpsPos.z = Math.max(-22, Math.min(24, state.fpsPos.z - Math.cos(-state.fpsPos.yaw) * forwardDelta));
+    }
+
+    // Procedural deterministic QR SVG generator (25x25 Version-2/10 stylised high-contrast finder + payload bits)
+    function renderQrCard() {
+      const info = QR_NODES[state.qrNode];
+      const holder = document.getElementById('qrSvgHolder');
+      if (!document.getElementById('xrQrNote')) {
+        const note = document.createElement('p');
+        note.id = 'xrQrNote';
+        note.style.cssText = 'font-size:14px;color:#334155;font-weight:700;margin:8px 0';
+        note.textContent = 'Temsili QR deseni; taranabilir kod değildir. Süre testi burada örneklenir.';
+        holder.after(note);
+      }
+      document.getElementById('cardFloorTag').textContent = info.floor;
+      document.getElementById('cardNodeTitle').textContent = info.title;
+      document.getElementById('cardBraille').textContent = info.braille;
+      document.getElementById('qrRawBytes').textContent = info.rawBytes + ' Bayt';
+      document.getElementById('qrCompBytes').textContent = info.compBytes + ' Bayt (220 Base64URL)';
+      document.getElementById('qrDecodedSpeech').textContent = '"' + info.speech + '"';
+      document.getElementById('qrTokenBox').textContent = info.token;
+
+      const staleBox = document.getElementById('staleWarningBox');
+      const statusBadge = document.getElementById('qrStatusBadge');
+      const ttlText = document.getElementById('cardTtlText');
+      if (state.qrStale) {
+        staleBox.classList.remove('hidden');
+        statusBadge.textContent = 'TTL AŞILDI (STALE) • YEDEK GÜVENLİ KOL';
+        statusBadge.className = 'font-bold text-amber-400';
+        ttlText.textContent = 'Eski Kayıt (>24 sa)';
+      } else {
+        staleBox.classList.add('hidden');
+        statusBadge.textContent = 'DOĞRULANDI • ÇEVRİMDIŞI AKTİF';
+        statusBadge.className = 'font-bold text-emerald-400';
+        ttlText.textContent = 'Güncel (TTL ≤ 24 sa)';
+      }
+
+      const N = 25;
+      let cells = '';
+      let seed = 0;
+      for (let i = 0; i < info.token.length; i++) seed = (seed * 31 + info.token.charCodeAt(i)) >>> 0;
+      function inFinder(r, c, r0, c0) {
+        const dr = r - r0, dc = c - c0;
+        if (dr < 0 || dr > 6 || dc < 0 || dc > 6) return null;
+        if (dr === 0 || dr === 6 || dc === 0 || dc === 6) return true;
+        if (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4) return true;
+        return false;
+      }
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const f1 = inFinder(r, c, 0, 0);
+          const f2 = inFinder(r, c, 0, N - 7);
+          const f3 = inFinder(r, c, N - 7, 0);
+          let on = false;
+          if (f1 !== null) on = f1;
+          else if (f2 !== null) on = f2;
+          else if (f3 !== null) on = f3;
+          else {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            on = ((seed >>> 16) & 1) === 1;
+          }
+          if (on) cells += `<rect x="${c * 6}" y="${r * 6}" width="6" height="6" fill="#0f172a"/>`;
+        }
+      }
+      document.getElementById('qrSvgHolder').innerHTML =
+        `<svg viewBox="0 0 150 150" class="w-full h-full" role="img" aria-label="Taranamayan temsili QR deseni">${cells}</svg>`;
+    }
+
+    // Analytics Charts
+    let chartsInitialized = false;
+    function initCharts() {
+      if (chartsInitialized) return;
+      chartsInitialized = true;
+
+      const commonOpts = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 10 } } } },
+        scales: {
+          x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.12)' } },
+          y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.12)' } }
+        }
+      };
+
+      new Chart(document.getElementById('chartT95'), {
+        type: 'bar',
+        data: {
+          labels: ['D1 Açık', 'D2 M1 Kapalı', 'D3 Duman', 'D4 Birleşik'],
+          datasets: [
+            { label: 'S₀ Statik Levha', data: [317.7, 300.7, 317.5, 336.4], backgroundColor: '#dc2626' },
+            { label: 'S₂ Salt Dijkstra', data: [308.4, 326.8, 313.5, 373.3], backgroundColor: '#d97706' },
+            { label: 'S₄ Çevrimdışı QR+HRTF', data: [234.0, 253.6, 239.1, 259.2], backgroundColor: '#14b8a6' }
+          ]
+        },
+        options: commonOpts
+      });
+
+      const tLabels = ['0s', '20s', '40s', '60s', '80s', '100s', '120s', '140s', '160s'];
+      new Chart(document.getElementById('chartRho'), {
+        type: 'line',
+        data: {
+          labels: tLabels,
+          datasets: [
+            { label: 'S₂ Salt En Kısa Yol', data: [0.2, 3.4, 5.39, 5.25, 4.6, 3.7, 2.5, 1.2, 0.2], borderColor: '#f59e0b', tension: 0.3 },
+            { label: 'S₀ Statik Levha', data: [0.1, 1.4, 2.05, 2.14, 1.95, 1.5, 0.9, 0.4, 0.0], borderColor: '#ef4444', tension: 0.3 },
+            { label: 'S₄ Dinamik QR + A*', data: [0.2, 2.5, 4.03, 3.6, 2.4, 1.1, 0.2, 0.0, 0.0], borderColor: '#14b8a6', tension: 0.3 }
+          ]
+        },
+        options: commonOpts
+      });
+
+      new Chart(document.getElementById('chartAhp'), {
+        type: 'bar',
+        data: {
+          labels: URBAN_ZONES.map(z => z.code),
+          datasets: [
+            { label: 'AHP Uygunluk (MUI)', data: URBAN_ZONES.map(z => z.mui), backgroundColor: '#0d9488' },
+            { label: 'Sokak Kapanma Riski (%)', data: URBAN_ZONES.map(z => z.pClos), backgroundColor: '#b91c1c' }
+          ]
+        },
+        options: commonOpts
+      });
+
+      const tbody = document.getElementById('d4TableBody');
+      const names = {
+        S0: 'S₀: Statik Görsel Çıkış Levhası',
+        S1: 'S₁: Bulut Bağımlı Çevrimiçi QR',
+        S2: 'S₂: Salt En Kısa Yol (Dijkstra)',
+        S3: 'S₃: Kapasite ve H/W Ağırlıklı A*',
+        S4: 'S₄: Çevrimdışı İmzalı QR + A* + 3B HRTF Ses'
+      };
+      tbody.innerHTML = Object.keys(names).map(rk => {
+        const d = BENCHMARK_DATA.D4[rk];
+        const hi = rk === 'S4' ? 'bg-teal-950/50 font-semibold text-teal-200' : '';
+        return `<tr class="${hi}">
+          <td class="py-2 pr-3">${names[rk]}</td>
+          <td class="py-2 px-2 text-right font-mono">${fmtTr(d.tb95, 1)}</td>
+          <td class="py-2 px-2 text-right font-mono">${fmtTr(d.t95, 1)} ± ${fmtTr(d.sd, 1)}</td>
+          <td class="py-2 px-2 text-right font-mono">${fmtTr(d.lowVis, 1)}</td>
+          <td class="py-2 px-2 text-right font-mono">%${fmtTr(d.bt, 1)}</td>
+          <td class="py-2 pl-2 text-right font-mono">${fmtTr(d.rho, 2)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 3B STL & ORİJİNAL P-O-D-H-T MAKET İNCELEYİCİ (THREE.JS SECOND VIEWPORT)
+    // =========================================================================
+    let stlScene = null, stlCamera = null, stlRenderer = null;
+    let stlGroups = { board: null, blocks: null, plate: null };
+    let stlState = { part: 'all', explode: 0.18, wireframe: false, yaw: -0.62, pitch: 0.56, dist: 16.5, dragging: false, lx: 0, ly: 0 };
+
+    function initStlViewer() {
+      const box = document.getElementById('stlThreeContainer');
+      if (!box || stlRenderer) {
+        resizeStlViewer();
+        return;
+      }
+      const w = Math.max(box.clientWidth, 300);
+      const h = Math.max(box.clientHeight, 300);
+      stlScene = new THREE.Scene();
+      stlScene.background = new THREE.Color(0x070d19);
+      stlCamera = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+
+      stlRenderer = new THREE.WebGLRenderer({ antialias: true });
+      stlRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      stlRenderer.setSize(w, h);
+      box.appendChild(stlRenderer.domElement);
+
+      stlScene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
+      const d1 = new THREE.DirectionalLight(0xffffff, 0.88);
+      d1.position.set(12, 18, 10);
+      stlScene.add(d1);
+      const d2 = new THREE.DirectionalLight(0x38bdf8, 0.35);
+      d2.position.set(-12, 8, -10);
+      stlScene.add(d2);
+
+      const grid = new THREE.GridHelper(22, 22, 0x1e3a5f, 0x0f172a);
+      grid.position.y = -0.35;
+      stlScene.add(grid);
+
+      // Group 1: STL-01 Original Tactile Board + 5 Colored Corridor Tracks
+      const gBoard = new THREE.Group();
+      const oakBase = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.38, 7.2), new THREE.MeshStandardMaterial({ color: 0x7c5333, roughness: 0.65 }));
+      const matTop = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.14, 6.6), new THREE.MeshStandardMaterial({ color: 0xd6d3cd, roughness: 0.75 }));
+      matTop.position.y = 0.24;
+      gBoard.add(oakBase, matTop);
+
+      const trackDefs = [
+        { code: 'P', col: 0x7c3aed, z: -2.2, len: 7.4 },
+        { code: 'O', col: 0xeab308, z: -1.1, len: 6.7 },
+        { code: 'D', col: 0x10b981, z:  0.0, len: 6.0 },
+        { code: 'H', col: 0x06b6d4, z:  1.1, len: 5.3 },
+        { code: 'T', col: 0xd97706, z:  2.2, len: 4.6 }
+      ];
+      trackDefs.forEach(td => {
+        const tr = new THREE.Mesh(new THREE.BoxGeometry(td.len, 0.14, 0.22), new THREE.MeshStandardMaterial({ color: td.col, roughness: 0.4 }));
+        tr.position.set(-4.6 + td.len / 2, 0.36, td.z);
+        gBoard.add(tr);
+      });
+      stlGroups.board = gBoard;
+      stlScene.add(gBoard);
+
+      // Group 2: STL-02/03 5 Embossed P-O-D-H-T Blocks + Tactile Selector Cube + 2 Pawns
+      const gBlocks = new THREE.Group();
+      trackDefs.forEach(td => {
+        const blk = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.96), new THREE.MeshStandardMaterial({ color: td.col, roughness: 0.38 }));
+        blk.position.set(3.4, 0.88, td.z);
+        const emb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.45), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3 }));
+        emb.position.set(3.4, 1.50, td.z);
+        gBlocks.add(blk, emb);
+      });
+      // Tactile multi-dot cube
+      const selCube = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 }));
+      selCube.position.set(-2.6, 0.94, -1.6);
+      gBlocks.add(selCube);
+      for (let d = -1; d <= 1; d++) {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        dot.position.set(-2.6 + d * 0.32, 1.60, -1.6);
+        gBlocks.add(dot);
+      }
+      // 2 Pawns
+      [0x111827, 0xf1f5f9].forEach((pc, idx) => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.85, 18), new THREE.MeshStandardMaterial({ color: pc, roughness: 0.3 }));
+        cone.position.set(-4.3, 0.72, 0.8 + idx * 0.85);
+        gBlocks.add(cone);
+      });
+      stlGroups.blocks = gBlocks;
+      stlScene.add(gBlocks);
+
+      // Group 3: STL-04 ISO 21542 Tactile Braille + Version-10 Signed Dynamic QR Node Plate
+      const gPlate = new THREE.Group();
+      const plBase = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.22, 3.8), new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.42 }));
+      gPlate.add(plBase);
+      // 3 Finder pattern tactile squares + modules
+      [[-2.0, -0.8], [-0.4, -0.8], [-2.0, 0.6]].forEach(fp => {
+        const ring = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.14, 0.66), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        ring.position.set(fp[0], 0.16, fp[1]);
+        gPlate.add(ring);
+      });
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          if ((r + c) % 2 === 0) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+            m.position.set(-1.35 + c * 0.24, 0.15, -0.25 + r * 0.24);
+            gPlate.add(m);
+          }
+        }
+      }
+      // Directional tactile arrow
+      const arrShaft = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 0.26), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+      arrShaft.position.set(1.25, 0.17, -0.35);
+      gPlate.add(arrShaft);
+      // Raised Braille dots along front band
+      for (let b = 0; b < 12; b++) {
+        const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        bd.position.set(-2.2 + b * 0.38, 0.17, 1.42);
+        gPlate.add(bd);
+      }
+      gPlate.position.set(-0.8, 0.45, 5.6);
+      stlGroups.plate = gPlate;
+      stlScene.add(gPlate);
+
+      const dom = stlRenderer.domElement;
+      dom.addEventListener('pointerdown', e => { stlState.dragging = true; stlState.lx = e.clientX; stlState.ly = e.clientY; });
+      window.addEventListener('pointerup', () => { stlState.dragging = false; });
+      dom.addEventListener('pointermove', e => {
+        if (!stlState.dragging) return;
+        stlState.yaw -= (e.clientX - stlState.lx) * 0.008;
+        stlState.pitch = Math.max(0.18, Math.min(1.38, stlState.pitch + (e.clientY - stlState.ly) * 0.007));
+        stlState.lx = e.clientX; stlState.ly = e.clientY;
+        renderStlFrame();
+      });
+      dom.addEventListener('wheel', e => {
+        e.preventDefault();
+        stlState.dist = Math.max(7.5, Math.min(26, stlState.dist + e.deltaY * 0.012));
+        renderStlFrame();
+      }, { passive: false });
+
+      applyStlState();
+    }
+
+    function applyStlState() {
+      if (!stlScene) return;
+      const ex = stlState.explode;
+      stlGroups.board.visible = (stlState.part === 'all' || stlState.part === 'board');
+      stlGroups.blocks.visible = (stlState.part === 'all' || stlState.part === 'blocks');
+      stlGroups.plate.visible = (stlState.part === 'all' || stlState.part === 'plate');
+
+      stlGroups.board.position.set(0, 0, 0);
+      stlGroups.blocks.position.set(0, stlState.part === 'blocks' ? -0.3 : ex * 2.6, 0);
+      stlGroups.plate.position.set(stlState.part === 'plate' ? 0 : -0.8, stlState.part === 'plate' ? 0.1 : 0.45 + ex * 1.8, stlState.part === 'plate' ? 0 : 5.4 + ex * 2.0);
+
+      [stlGroups.board, stlGroups.blocks, stlGroups.plate].forEach(g => {
+        g.traverse(obj => {
+          if (obj.isMesh && obj.material) obj.material.wireframe = stlState.wireframe;
+        });
+      });
+      renderStlFrame();
+    }
+
+    function renderStlFrame() {
+      if (!stlRenderer || !stlCamera) return;
+      const r = stlState.dist;
+      stlCamera.position.set(
+        r * Math.cos(stlState.pitch) * Math.sin(stlState.yaw),
+        r * Math.sin(stlState.pitch),
+        r * Math.cos(stlState.pitch) * Math.cos(stlState.yaw)
+      );
+      stlCamera.lookAt(0, 0.6, stlState.part === 'all' ? 1.4 : 0);
+      stlRenderer.render(stlScene, stlCamera);
+    }
+
+    function resizeStlViewer() {
+      const box = document.getElementById('stlThreeContainer');
+      if (!box || !stlRenderer || !stlCamera) return;
+      const w = Math.max(box.clientWidth, 300);
+      const h = Math.max(box.clientHeight, 300);
+      stlCamera.aspect = w / h;
+      stlCamera.updateProjectionMatrix();
+      stlRenderer.setSize(w, h);
+      renderStlFrame();
+    }
+
+    function generateBrailleQrAsciiStl() {
+      const lines = ['solid ISO21542_Braille_QR_Dugum_Plakasi'];
+      function addBox(x0, x1, y0, y1, z0, z1) {
+        const v = [
+          [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+          [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]
+        ];
+        const f = [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[2,3,7],[2,7,6],[0,4,7],[0,7,3],[1,2,6],[1,6,5]];
+        f.forEach(tri => {
+          lines.push('  facet normal 0 0 1');
+          lines.push('    outer loop');
+          tri.forEach(idx => lines.push(`      vertex ${v[idx][0].toFixed(2)} ${v[idx][1].toFixed(2)} ${v[idx][2].toFixed(2)}`));
+          lines.push('    endloop');
+          lines.push('  endfacet');
+        });
+      }
+      addBox(-75, 75, -50, 50, 0, 2.4);
+      addBox(-75, 75, 47, 50, 2.4, 3.3);
+      addBox(-75, 75, -50, -47, 2.4, 3.3);
+      addBox(10, 48, 12, 20, 2.4, 3.5);
+      for (let i = 0; i < 12; i++) addBox(-60 + i * 10, -58 + i * 10, -42, -40, 2.4, 3.2);
+      lines.push('endsolid ISO21542_Braille_QR_Dugum_Plakasi');
+      return lines.join('\n');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.getElementById('viewSim').classList.toggle('hidden', tab !== 'sim');
+      document.getElementById('viewQr').classList.toggle('hidden', tab !== 'qr');
+      document.getElementById('viewAnalytics').classList.toggle('hidden', tab !== 'analytics');
+      document.getElementById('viewMaket').classList.toggle('hidden', tab !== 'maket');
+      document.getElementById('tabSimBtn').classList.toggle('active', tab === 'sim');
+      document.getElementById('tabQrBtn').classList.toggle('active', tab === 'qr');
+      document.getElementById('tabAnalyticsBtn').classList.toggle('active', tab === 'analytics');
+      document.getElementById('tabMaketBtn').classList.toggle('active', tab === 'maket');
+      if (tab === 'sim') setTimeout(handleResize, 30);
+      if (tab === 'qr') renderQrCard();
+      if (tab === 'analytics') setTimeout(initCharts, 40);
+      if (tab === 'maket') setTimeout(initStlViewer, 40);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      try { initThreeScene(); } catch (err) { showGraphicsFallback(); }
+      updateSimHudAndKpis();
+      renderQrCard();
+      if (renderer) {
+        renderer.setAnimationLoop(animateLoop);
+        setupImmersiveXR();
+      }
+
+      document.getElementById('tabSimBtn').addEventListener('click', () => switchTab('sim'));
+      document.getElementById('tabQrBtn').addEventListener('click', () => switchTab('qr'));
+      document.getElementById('tabAnalyticsBtn').addEventListener('click', () => switchTab('analytics'));
+      document.getElementById('tabMaketBtn').addEventListener('click', () => switchTab('maket'));
+
+      document.querySelectorAll('.stl-part-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.stl-part-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          stlState.part = btn.dataset.stlpart;
+          applyStlState();
+        });
+      });
+      document.getElementById('stlExplodeRange').addEventListener('input', e => {
+        const v = Number(e.target.value) || 0;
+        stlState.explode = v / 100;
+        document.getElementById('stlExplodeVal').textContent = '%' + v;
+        applyStlState();
+      });
+      document.getElementById('stlWireBtn').addEventListener('click', () => {
+        stlState.wireframe = !stlState.wireframe;
+        document.getElementById('stlWireBtn').textContent = stlState.wireframe ? 'Tel Kafes: Açık' : 'Tel Kafes: Kapalı';
+        applyStlState();
+      });
+      document.getElementById('downloadStlBtn').addEventListener('click', () => {
+        const stlTxt = generateBrailleQrAsciiStl();
+        const blob = new Blob([stlTxt], { type: 'model/stl;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '04_ISO21542_Kabartma_Braille_QR_Dugum_Plakasi.stl';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('ISO 21542 Kabartma Braille-QR düğüm plakası (.STL) 3B baskı için indirildi.');
+      });
+      window.addEventListener('resize', resizeStlViewer);
+
+      document.getElementById('camOrbitBtn').addEventListener('click', () => setCameraMode('orbit'));
+      document.getElementById('camFpsBtn').addEventListener('click', () => setCameraMode('fps'));
+      document.getElementById('camVrBtn').addEventListener('click', () => setCameraMode('vr'));
+
+      document.getElementById('audioBeaconBtn').addEventListener('click', () => {
+        if (!initSpatialAudio()) {
+          showToast('Web Audio API başlatılamadı.');
+          return;
+        }
+        state.audioOn = !state.audioOn;
+        const btn = document.getElementById('audioBeaconBtn');
+        btn.textContent = state.audioOn ? '3B HRTF Ses: Açık' : '3B HRTF Ses: Kapalı';
+        document.getElementById('kpiAudioState').textContent = state.audioOn ? 'HRTF 660/880 Hz Aktif' : 'Uzamsal Fener: Hazır';
+        clearInterval(beaconTimer);
+        if (state.audioOn) {
+          pulseSpatialBeacon();
+          beaconTimer = setInterval(pulseSpatialBeacon, 950);
+          showToast('3B HRTF uzamsal ses feneri Doğu M2 güvenli kaçış düğümünde etkinleştirildi.');
+        }
+      });
+
+      document.getElementById('ttsSpeakBtn').addEventListener('click', () => {
+        speakTurkish(QR_NODES[state.qrNode].speech);
+      });
+
+      document.getElementById('resetSimBtn').addEventListener('click', () => {
+        state.simTime = 0;
+        state.fpsPos = { x: -4.0, y: 4.3, z: 0.0, yaw: -Math.PI / 2 };
+        agents.forEach((ag, idx) => { ag.progress = (idx / agents.length); });
+        showToast('Tahliye ajanları başlangıç katlarına yerleştirildi.');
+      });
+
+      document.querySelectorAll('.scen-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyScenarioPreset(btn.dataset.scen));
+      });
+      document.querySelectorAll('.reg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.regime = btn.dataset.reg;
+          updateSimHudAndKpis();
+        });
+      });
+
+      document.getElementById('chkM1Block').addEventListener('change', e => { state.m1Blocked = e.target.checked; updateSimHudAndKpis(); });
+      document.getElementById('chkSmoke').addEventListener('change', e => { state.smokeActive = e.target.checked; updateSimHudAndKpis(); });
+      document.getElementById('chkNetOut').addEventListener('change', e => { state.netOutage = e.target.checked; updateSimHudAndKpis(); });
+      document.getElementById('chkStreetDebris').addEventListener('change', e => { state.streetDebris = e.target.checked; updateSimHudAndKpis(); });
+
+      // FPS Touch & Keyboard Controls
+      document.getElementById('moveFwdBtn').addEventListener('click', () => moveFps(1.4, 0));
+      document.getElementById('moveBackBtn').addEventListener('click', () => moveFps(-1.4, 0));
+      document.getElementById('turnLeftBtn').addEventListener('click', () => moveFps(0, 0.24));
+      document.getElementById('turnRightBtn').addEventListener('click', () => moveFps(0, -0.24));
+
+      window.addEventListener('keydown', e => {
+        if (state.activeTab !== 'sim' || renderer?.xr.isPresenting || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input,select,textarea,[contenteditable]')) return;
+        if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+        if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') moveFps(1.1, 0);
+        if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') moveFps(-1.1, 0);
+        if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') moveFps(0, 0.16);
+        if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') moveFps(0, -0.16);
+      });
+
+      // QR Tab Controls
+      document.getElementById('qrNodeSelect').addEventListener('change', e => {
+        state.qrNode = e.target.value;
+        renderQrCard();
+      });
+      document.getElementById('qrFreshBtn').addEventListener('click', () => {
+        state.qrStale = false;
+        renderQrCard();
+      });
+      document.getElementById('qrStaleBtn').addEventListener('click', () => {
+        state.qrStale = true;
+        renderQrCard();
+      });
+      document.getElementById('qrCardSpeakBtn').addEventListener('click', () => {
+        speakTurkish(QR_NODES[state.qrNode].speech);
+      });
+      document.getElementById('copyTokenBtn').addEventListener('click', () => {
+        const txt = QR_NODES[state.qrNode].token;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => showToast('İmzalı çevrimdışı QR yükü panoya kopyalandı.')).catch(() => {});
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = txt;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('İmzalı çevrimdışı QR yükü panoya kopyalandı.');
+        }
+      });
+
+      // CSV Download
+      document.getElementById('downloadCsvBtn').addEventListener('click', () => {
+        let csv = 'Senaryo,Rejim,Bina_T95_s,Toplanma_T95_s,SS_s,DusukGorus_T95_s,GeriDonus_Yuzde,Tehlike_Yuzde,Tepe_Rho_kisi_m2\n';
+        ['D1', 'D2', 'D3', 'D4'].forEach(sc => {
+          ['S0', 'S1', 'S2', 'S3', 'S4'].forEach(rg => {
+            const r = BENCHMARK_DATA[sc][rg];
+            csv += `${sc},${rg},${r.tb95},${r.t95},${r.sd},${r.lowVis},${r.bt},${r.haz},${r.rho}\n`;
+          });
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Erisilebilir_Tahliye_4000_Kosu_Verisi.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('20 hücreli (4.000 koşu) tahliye deney verisi CSV olarak indirildi.');
+      });
+    });
+  </script>
+</body>
+</html>

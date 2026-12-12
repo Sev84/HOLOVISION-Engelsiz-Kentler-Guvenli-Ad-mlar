@@ -1,13 +1,60 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Risk Radarları · 3B çevre</title><style>body{margin:0;background:#111827;color:white;font:16px system-ui}#message{position:absolute;z-index:2;pointer-events:none;background:#111827df;padding:.6rem;max-width:75%}</style><div id="message" role="status">3B görünüm hazırlanıyor…</div><script>
-let items=null,ready=false;
-function paint(){if(!ready||!items)return;
- const scene=document.querySelector('a-scene');if(!scene.hasLoaded){scene.addEventListener('loaded',paint,{once:true});return;}
- for(const item of items){const coords=item.shape;if(!coords.length)continue;
- const pts=coords.map(p=>new THREE.Vector2(p[0]*.035,p[1]*.035));const n=Number(item.levels);
- const geometry=new THREE.ExtrudeGeometry(new THREE.Shape(pts),{depth:n>0?Math.min(80,n)*.105:.04,bevelEnabled:false});
- geometry.rotateX(-Math.PI/2);
- const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:n>0?0x83e5c5:0x9aa8c4,wireframe:true}));scene.object3D.add(mesh);}
- document.getElementById('message').textContent='OSM bina izleri · Kat bilgisi olanlar 3 m/kat varsayımıyla gösterilir. Sürükleyerek bakın.';
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Risk Radarları · 3B çevre</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b2e;color:#f4f7fc;font:15px system-ui}canvas{display:block;width:100%;height:100vh;touch-action:none}header{position:absolute;top:0;left:0;right:0;padding:.6rem 1rem;background:#101b2ee8}p{margin:0 0 .4rem}button{background:#19374a;color:#fff;border:1px solid #86d8d5;border-radius:5px;padding:.35rem .65rem}button:focus-visible{outline:3px solid #fff}#xr{position:fixed;inset:0;background:#101b2e}#xr[hidden]{display:none}
+</style>
+<canvas id="map" aria-label="Çevredeki bina izlerinin döndürülebilir üç boyutlu çizimi"></canvas>
+<header><p role="status" id="message">Bina izleri alınıyor…</p><button id="left" aria-label="Sola döndür">←</button> <button id="right" aria-label="Sağa döndür">→</button> <button id="vr" hidden>VR başlığında aç</button></header><div id="xr" hidden></div>
+<script>
+const canvas=document.querySelector('#map'), context=canvas.getContext('2d');
+const message=document.querySelector('#message'), vr=document.querySelector('#vr'), xr=document.querySelector('#xr');
+let items=[], angle=.55, lastX=null;
+function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  canvas.width=w*dpr;canvas.height=h*dpr;context.setTransform(dpr,0,0,dpr,0,0);
+  context.fillStyle='#101b2e';context.fillRect(0,0,w,h);
+  if(!items.length)return;
+  const rotate=([x,y],z=0)=>[x*Math.cos(angle)-y*Math.sin(angle),(x*Math.sin(angle)+y*Math.cos(angle))*.52-z*.82];
+  const shapes=items.map(i=>({points:i.shape.map(p=>rotate(p)),roof:i.shape.map(p=>rotate(p,i.z)),z:i.z}));
+  const all=shapes.flatMap(s=>s.points.concat(s.roof));
+  const x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));
+  const scale=Math.min((w-32)/Math.max(1,x1-x0),Math.max(30,h-110)/Math.max(1,y1-y0));
+  const xy=p=>[(p[0]-(x0+x1)/2)*scale+w/2,(p[1]-(y0+y1)/2)*scale+(h+70)/2];
+  function trace(points,fill){context.beginPath();points.forEach((p,i)=>{const [x,y]=xy(p);if(i)context.lineTo(x,y);else context.moveTo(x,y);});if(fill){context.fillStyle=fill;context.fill();}context.stroke();}
+  shapes.sort((a,b)=>Math.max(...a.points.map(p=>p[1]))-Math.max(...b.points.map(p=>p[1])));
+  for(const s of shapes){context.strokeStyle=s.z?'#68decc':'#a3adc3';context.lineWidth=1;
+    trace(s.points,'#1b3043');if(s.z){for(let j=0;j<s.points.length-1;j++)trace([s.points[j],s.roof[j]]);trace(s.roof,'#285158');}}
 }
-addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='risk-buildings')return;items=e.data.items;paint();});
-</script><script src="https://aframe.io/releases/1.6.0/aframe.min.js" onerror="document.querySelector('#message').textContent='3B bileşen yüklenemedi. Çevrimiçi bağlantıyı kontrol edin.'"></script><a-scene embedded style="height:98vh;background:#121c2c" renderer="antialias:true"><a-camera position="0 1.8 0"></a-camera><a-sky color="#162438"></a-sky></a-scene><script>ready=!!window.AFRAME;paint();</script></html>
+function turn(amount){angle+=amount;draw();}
+document.querySelector('#left').onclick=()=>turn(-.18);document.querySelector('#right').onclick=()=>turn(.18);
+canvas.onpointerdown=e=>{lastX=e.clientX;canvas.setPointerCapture(e.pointerId);};
+canvas.onpointermove=e=>{if(lastX!==null){turn((e.clientX-lastX)*.012);lastX=e.clientX;}};
+canvas.onpointerup=canvas.onpointercancel=()=>{lastX=null;};
+addEventListener('resize',draw);
+addEventListener('message',e=>{
+ if(e.source!==parent || e.origin!==location.origin || e.data?.type!=='risk-buildings')return;
+ items=e.data.items.map(i=>({shape:i.shape,z:Number(i.levels)>0?Math.min(80,Number(i.levels))*3:0}));
+ draw();message.textContent=items.length+' OSM bina izi · Kat etiketi olanlar 3 m/kat varsayımıyla yükseltilir. Sürükleyerek döndürün.';
+});
+if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vr.hidden=!ok;}).catch(()=>{});
+vr.onclick=async()=>{
+ vr.disabled=true;
+ try{
+  if(!window.AFRAME)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://aframe.io/releases/1.6.0/aframe.min.js';s.onload=resolve;s.onerror=reject;document.head.append(s);});
+  if(!xr.firstChild){
+    const scene=document.createElement('a-scene');scene.setAttribute('embedded','');scene.setAttribute('background','color:#15263c');scene.setAttribute('vr-mode-ui','enabled:false');
+    const camera=document.createElement('a-camera');camera.setAttribute('position','0 1.6 0');scene.append(camera);
+    xr.hidden=false;xr.append(scene);if(!scene.hasLoaded)await new Promise(resolve=>scene.addEventListener('loaded',resolve,{once:true}));
+    for(const i of items){
+      const shape=new THREE.Shape(i.shape.map(p=>new THREE.Vector2(p[0]*.035,p[1]*.035)));
+      const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:i.z*.035,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:i.z?0x70dfd4:0xabb3c7,wireframe:true}));
+      mesh.rotation.x=-Math.PI/2;scene.object3D.add(mesh);
+    }
+    scene.addEventListener('exit-vr',()=>{xr.hidden=true;});xr.hidden=true;
+    message.textContent='VR sahnesi hazır. Başlığa geçmek için düğmeye yeniden dokunun.';
+  }else{xr.hidden=false;await xr.firstChild.enterVR();}
+ }catch{xr.hidden=true;message.textContent='VR oturumu açılamadı. Çevreyi dokunarak döndürebilirsiniz.';}finally{vr.disabled=false;}
+};
+draw();
+</script></html>

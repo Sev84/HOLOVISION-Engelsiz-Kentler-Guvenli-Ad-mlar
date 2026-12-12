@@ -1,1 +1,11 @@
-{"enabled":false}
+{
+  "enabled": false,
+  "firebase": {
+    "apiKey": "AIzaSyCtmPEHeQYbjz6hg-3hKrIWuvivYnDgImg",
+    "authDomain": "holovision-risk-radarlari.firebaseapp.com",
+    "projectId": "holovision-risk-radarlari",
+    "storageBucket": "holovision-risk-radarlari.firebasestorage.app",
+    "messagingSenderId": "1048751481927",
+    "appId": "1:1048751481927:web:50ec87f73c98bb5cb9fd62"
+  }
+}

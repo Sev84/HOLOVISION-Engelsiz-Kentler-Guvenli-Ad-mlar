@@ -1,6 +1,7 @@
-# Anonim katılım sayımı
-Cloud Functions ve Firestore için kaynak. Aktif oturum sayımı varsayılan olarak kapalıdır. İstemci izin verilince yalnızca join veya leave iletir. GPS koordinatları, oturum konumu ve görüntüler sunucuya iletilmez. Kullanıcı kimliği yakın çevre haritasında gösterilmez. Sayım Kayaşehir çalışma alanındaki son iki dakikayı kapsar. Üçten az oturumda kesin sayı gösterilmez.
+# Kayaşehir anonim oturum sayacı
 
-Yetkili proje yöneticisi Firebase Authentication'da anonim oturumu, Firestore'u ve ReCAPTCHA v3 App Check'i yapılandırır. Hosting alanı sev84.github.io olarak yetkilendirilir. riskRadarPresence koleksiyonuna istemci erişimi kapalı tutulur. expiresAt alanı için Firestore TTL ilkesi uygulanır. Functions kaynakları bu dizinden yetkili Firebase projesine dağıtılır. Firebase Functions ve TTL hizmetleri için proje faturalandırma ayarları gerekebilir.
+GitHub Pages üzerindeki istemci Spark planında anonim Firebase Authentication ve Firestore kullanır. Google Analytics ve Cloud Functions gerekmez. İşlev klasörü önceki, ayrı bir dağıtım seçeneğidir. Güncel dağıtım yalnız firestore.rules kullanır.
 
-Dağıtım ve erişim doğrulamasından sonra risk-radarlari/firebase-client.json dosyasında enabled true, firebase alanında genel Web SDK yapılandırması ve appCheckSiteKey alanında genel reCAPTCHA site anahtarı kullanılır. Özel anahtar ve hizmet hesabı dosyası depoya eklenmez.
+GPS denetimi cihazda kalır. Açık izin veren oturum her iki dakikalık UTC zaman diliminde en fazla bir kez sayılır. Sekme arka plana geçtiğinde yeni bildirim kesilir. Son geçerli bildirim o zaman diliminin sonunda sayımdan düşer. Toplamı yalnız oturum açmış istemciler ve sayı en az üçken okuyabilir. Tekil oturumları listeleme ve başka bir oturumun işaretini okuma kapalıdır. Kişi sayısı veya fiziksel konum doğrulaması yapılmaz.
+
+radarSessions altında anonim oturum kodu başına en son bildirilen zaman dilimi tutulur. radarTotals/kayasehir yalnız zaman dilimi ile toplamı tutar. Kurallar, bireysel işaret ve toplamın aynı atomik işlemde güncellenmesini, sunucu saatiyle geçerli dilimi ve artışın bir olduğunu denetler. Konum, isim, kamera görüntüsü ve geçmiş rota gönderilmez. Açılış sayacı yalnız cihazda tutulur.

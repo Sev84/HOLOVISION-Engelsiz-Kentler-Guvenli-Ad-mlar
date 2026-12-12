@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+    function currentWindow(w) {
+      return w is int && w * 120000 <= request.time.toMillis()
+        && (w + 1) * 120000 > request.time.toMillis();
+    }
+    function newSessionWindow(w) {
+      let path = /databases/$(database)/documents/radarSessions/$(request.auth.uid);
+      return (!exists(path) || get(path).data.w != w) && getAfter(path).data.w == w;
+    }
+    function validCount() {
+      let d = request.resource.data;
+      return signed() && d.keys().hasOnly(['w','n']) && currentWindow(d.w)
+        && d.n is int && d.n > 0 && newSessionWindow(d.w);
+    }
+    match /radarTotals/kayasehir {
+      allow get: if signed() && currentWindow(resource.data.w) && resource.data.n >= 3;
+      allow create: if validCount() && request.resource.data.n == 1;
+      allow update: if validCount() && (resource.data.w == request.resource.data.w
+        ? request.resource.data.n == resource.data.n + 1 : request.resource.data.n == 1);
+    }
+    match /radarSessions/{uid} {
+      allow get: if signed() && uid == request.auth.uid;
+      allow create, update: if signed() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['w']) && currentWindow(request.resource.data.w)
+        && getAfter(/databases/$(database)/documents/radarTotals/kayasehir).data.w == request.resource.data.w
+        && (!exists(/databases/$(database)/documents/radarTotals/kayasehir)
+          || get(/databases/$(database)/documents/radarTotals/kayasehir).data != getAfter(/databases/$(database)/documents/radarTotals/kayasehir).data);
+    }
+  }
+}

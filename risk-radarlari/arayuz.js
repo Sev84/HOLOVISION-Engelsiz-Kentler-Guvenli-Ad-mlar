@@ -113,3 +113,8 @@
   };
   menu.closest('details').addEventListener('toggle', event => {if(event.target.open && !img.hasAttribute('src')) showCard(); if(!event.target.open)sound.pause();});
 })();
+
+const lessonLink=document.createElement('a');
+lessonLink.href='./egitim-kiti.html';lessonLink.className='kit-launch';
+lessonLink.innerHTML='<strong>Öğrenci afet eğitimi</strong><span>Özgün kitle dört adımı tamamla →</span>';
+document.querySelector('.chooser nav').before(lessonLink);

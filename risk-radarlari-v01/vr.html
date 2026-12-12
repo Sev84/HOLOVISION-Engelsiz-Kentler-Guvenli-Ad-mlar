@@ -1,0 +1,13 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Risk Radarları · 3B çevre</title><style>body{margin:0;background:#111827;color:white;font:16px system-ui}#message{position:absolute;z-index:2;pointer-events:none;background:#111827df;padding:.6rem;max-width:75%}</style><div id="message" role="status">3B görünüm hazırlanıyor…</div><script>
+let items=null,ready=false;
+function paint(){if(!ready||!items)return;
+ const scene=document.querySelector('a-scene');if(!scene.hasLoaded){scene.addEventListener('loaded',paint,{once:true});return;}
+ for(const item of items){const coords=item.shape;if(!coords.length)continue;
+ const pts=coords.map(p=>new THREE.Vector2(p[0]*.035,p[1]*.035));const n=Number(item.levels);
+ const geometry=new THREE.ExtrudeGeometry(new THREE.Shape(pts),{depth:n>0?Math.min(80,n)*.105:.04,bevelEnabled:false});
+ geometry.rotateX(-Math.PI/2);
+ const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:n>0?0x83e5c5:0x9aa8c4,wireframe:true}));scene.object3D.add(mesh);}
+ document.getElementById('message').textContent='OSM bina izleri · Kat bilgisi olanlar 3 m/kat varsayımıyla gösterilir. Sürükleyerek bakın.';
+}
+addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='risk-buildings')return;items=e.data.items;paint();});
+</script><script src="https://aframe.io/releases/1.6.0/aframe.min.js" onerror="document.querySelector('#message').textContent='3B bileşen yüklenemedi. Çevrimiçi bağlantıyı kontrol edin.'"></script><a-scene embedded style="height:98vh;background:#121c2c" renderer="antialias:true"><a-camera position="0 1.8 0"></a-camera><a-sky color="#162438"></a-sky></a-scene><script>ready=!!window.AFRAME;paint();</script></html>

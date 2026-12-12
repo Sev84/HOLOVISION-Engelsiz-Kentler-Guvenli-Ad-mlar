@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Yaşayan Okul Bahçesi | SMART-DROP</title>
+<style>
+:root{--deep:#133534;--edge:#345451;--leaf:#076453;--mist:#edf4e7;--gold:#f2c56e;--white:#fcfdf6;--ink:#15342b;--shadow:0 6px 30px #27453816}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--mist)}
+body{margin:0;color:var(--ink);font:16px system-ui,sans-serif;min-height:100%}
+header{background:#133534;color:#fff;border-bottom:4px solid #7ac69f}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:18px;padding-top:15px;padding-bottom:15px}
+.brand{font-weight:850;font-size:15px;letter-spacing:.07em}
+.brand small{font-size:13px;letter-spacing:0;font-weight:600;color:#b9decf;display:block;margin-top:3px}
+.pill{display:inline-block;font-size:13px;border:1px solid #5c9182;padding:6px 10px;border-radius:999px;color:#e0f2eb;font-weight:650}
+.wrap{max-width:1200px;margin:auto;padding:0 24px}
+main{padding-bottom:24px!important}
+.intro{padding:23px 0 16px}
+.kicker{margin:0 0 5px;font-size:13px;font-weight:850;letter-spacing:.11em;text-transform:uppercase;color:#076453}
+h1{margin:0;font-size:clamp(29px,4.55vw,55px);line-height:1.04;letter-spacing:-.048em}
+.intro p:last-child{margin:7px 0 0;color:#315348;font-size:15px;line-height:1.5}
+.stations{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+button{font:inherit;min-height:45px;border:1px solid #8dac99;border-radius:10px;padding:9px 12px;background:var(--white);color:#164036;font-weight:740;cursor:pointer;touch-action:manipulation}
+button:hover{background:#dbeee1}
+button[aria-pressed=true],button.go{background:var(--leaf);color:white;border-color:var(--leaf)}
+button.go:hover{background:#064e42}
+button:focus-visible{outline:3px solid #0958bb;outline-offset:3px}
+.stations button{text-align:left;display:flex;align-items:center;gap:7px;font-size:15px}
+.stations strong{font-size:12px;color:inherit;border:1px solid currentColor;display:inline-grid;place-items:center;border-radius:50%;width:25px;height:25px;flex:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:13px}
+.panel{background:var(--white);border:1px solid #c9dacd;border-radius:16px;box-shadow:var(--shadow);overflow:hidden;min-width:0}
+.canvas-panel{position:relative;display:flex;flex-direction:column}
+.canvas-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;background:#1d4a43;color:white;padding:10px 14px;font-size:14px;font-weight:750}
+.canvas-top span:last-child{color:#c7ebd7;font-weight:500;font-size:13px}
+canvas{width:100%;height:auto;display:block;aspect-ratio:1.45;background:#d7ece0;touch-action:pan-y}
+.legend{display:flex;flex-wrap:wrap;gap:9px 14px;margin-top:auto;padding:8px 13px;font-size:13px;color:#2b5045}
+.legend b{font-weight:650}
+.chip{display:inline-flex;align-items:center;gap:5px}.chip i{width:11px;height:11px;border-radius:3px;border:1px solid #0003}
+.info{padding:16px}
+.info h2{margin:0 0 7px;font-size:clamp(23px,3vw,27px);letter-spacing:-.026em}
+.info p{margin:5px 0 10px;font-size:15px;line-height:1.4}
+fieldset{padding:0;border:0;margin:10px 0}
+legend{font-weight:780;font-size:14px;padding:0 0 6px}
+.mini{display:flex;gap:5px;flex-wrap:wrap}.mini button{flex:1;min-width:70px;padding:7px 9px;font-size:14px}
+.mode{display:flex;gap:7px;margin:8px 0}.mode button{flex:1;font-size:13px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.stat{background:#edf5e7;border:1px solid #c7dfcc;border-radius:11px;padding:8px}
+.stat dt{font-size:12px;font-weight:700;line-height:1.25}.stat dd{font-size:19px;color:#075648;font-weight:850;margin:3px 0 0}
+.note{border-left:3px solid #ad740f;background:#fff4d4;color:#583d09;padding:9px 11px;border-radius:6px;margin-top:12px!important;font-size:13px!important}
+footer{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-top:12px;color:#36594d;font-size:13px}
+footer strong{color:#184e3c}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.wrap{padding:0 15px}.intro{padding-top:17px}.canvas-top span:last-child{font-size:12px}.info{padding:14px}.stations button{font-size:13px}.pill{font-size:12px}}
+@media(max-width:450px){.stations{gap:5px}.stations button{display:grid;place-items:center;text-align:center;padding:7px 3px;gap:3px;line-height:1.12;min-height:58px}.station-html{display:none}.info p{font-size:14px}footer{display:block}.legend{font-size:12px}.wrap{padding:0 11px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+</style>
+<nav aria-label="Proje arşivi" style="padding:.65rem max(1rem,calc((100vw - 1150px)/2));background:#123332"><a href="../../" style="color:#fff;font-weight:700;text-decoration:underline">2026–2027 proje aşamalarına dön</a></nav><header><div class="wrap"><div class="brand">SMART-DROP CAMPUS<small>Yaşayan Okul Bahçeleri</small></div><span class="pill">Dokunmatik tarayıcı demosu</span></div></header>
+<main class="wrap">
+<section class="intro"><p class="kicker">Eğitim için kampüs simülasyonu</p><h1>Yağmurun izini sür</h1><p>Çatıdan bahçeye suyu takip et. Depolama kararını değiştir, avludaki gölgeyi karşılaştır.</p></section>
+<nav class="stations" aria-label="Deney istasyonları">
+<button data-station="0" aria-pressed="true"><strong>1</strong> Çatı ve depolar</button>
+<button data-station="1" aria-pressed="false"><strong>2</strong> Yağmur bahçesi</button>
+<button data-station="2" aria-pressed="false"><strong>3</strong> Avlu gölgesi</button>
+</nav>
+<div class="grid">
+<section class="canvas-panel panel" aria-label="Okul bahçesi şeması">
+<div class="canvas-top"><span id="diagram">Oval kampüs önerisi</span><span>Şematik · ölçekli vaziyet planı değil</span></div>
+<canvas id="map" width="900" height="620" role="img" aria-label="Dört bloklu okul kampüsü, yedi yağmur bahçesi, güneyde sera ve iki depo."></canvas>
+<div class="legend"><span class="chip"><i style="background:#5bc3ef"></i><b>Su hattı</b></span><span class="chip"><i style="background:#43936a"></i><b>Yağmur bahçesi</b></span><span class="chip"><i style="background:#9ba991"></i><b>Örnek gölge</b></span></div>
+</section>
+<section class="panel info" aria-labelledby="title">
+<h2 id="title">Çatı ve depolar</h2><p id="task"></p>
+<div id="controls"></div>
+<dl class="metrics" id="metrics" aria-live="polite"></dl>
+<p class="note" id="note"></p>
+</section>
+</div>
+<footer><strong id="progress">1 / 3 istasyon</strong><span>Yağış, akış katsayısı ve tank kapasitesi demo varsayımıdır. Ekrandaki sonuçlar saha ölçümü değildir.</span></footer>
+</main>
+<script>
+'use strict';
+const CATCHMENT=507.63, COEFF=.85, CAPACITY=6000, INITIAL=1500, BED=245;
+const state={at:0,rain:15,enabled:true,hour:1,oval:true,runAt:-100,visits:new Set([0])};
+const q=s=>document.querySelector(s), qsa=s=>Array.from(document.querySelectorAll(s));
+const hours=['Sabah','Öğle','İkindi'], rainLevels=[5,15,30];
+const titles=['Çatı ve depolar','Yağmur bahçesi','Avlu gölgesi'];
+const runoff=(mm,m2,c)=>mm*m2*c;
+function balance(mm,enabled){
+ const total=runoff(mm,CATCHMENT,COEFF), stored=enabled?Math.min(total,CAPACITY-INITIAL):0;
+ const overflow=total-stored, retained=enabled?Math.min(overflow,BED):0;
+ return {total,stored,overflow,retained,drain:overflow-retained};
+}
+const L=x=>x.toLocaleString('tr-TR',{maximumFractionDigits:0})+' L';
+function metric(k,v){const div=document.createElement('div');div.className='stat';const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;div.append(dt,dd);return div}
+function button(text,key,val,pressed){const x=document.createElement('button');x.textContent=text;x.dataset[key]=val;if(pressed!=null)x.setAttribute('aria-pressed',pressed);return x}
+function group(legend,buttons){const f=document.createElement('fieldset'),l=document.createElement('legend'),d=document.createElement('div');l.textContent=legend;d.className='mini';d.append(...buttons);f.append(l,d);return f}
+function setupPanel(){
+  q('#title').textContent=titles[state.at];
+  q('#task').textContent=['Yağış miktarını seç ve çatıdan depoya ne kadar akış geldiğine bak.',
+    'Aynı yağışta doğrudan drenaj ile toplama ve biyotutmayı karşılaştır.',
+    'Aynı örnek güneş koşulunda iki yerleşimin yaya alanındaki gölgelerini gözle.'][state.at];
+  const parent=q('#controls'); parent.replaceChildren();
+  if(state.at===2) {
+   parent.append(group('Yerleşim',[button('Mevcut şema','layout','0',!state.oval),button('Oval öneri','layout','1',state.oval)]),
+    group('Güneş zamanı',hours.map((h,i)=>button(h,'hour',i,i===state.hour))));
+  } else {
+   parent.append(group('Örnek yağış',rainLevels.map(x=>button(x+' mm','rain',x,x===state.rain))));
+   if(state.at===0){const b=button('Yağmuru canlandır','act','rain',null);b.className='go';parent.append(b)}
+   else parent.append(group('Düzenek',[button('Toplama + bahçe','capture','1',state.enabled),button('Doğrudan drenaj','capture','0',!state.enabled)]));
+  }
+  render();
+}
+function render(){
+ const b=balance(state.rain,state.enabled);
+ q('#diagram').textContent=state.at===2&&!state.oval?'Mevcut yerleşim şeması':'Oval kampüs önerisi';
+ q('#progress').textContent=state.visits.size+' / 3 istasyon';
+ const values=state.at===0?[['Çatı akışı',L(b.total)],['Depoya alınan',L(b.stored)],['Depodan taşan',L(b.overflow)],['Çatı alanı','507,63 m²']]:
+ state.at===1?[['Bahçede tutulan',L(b.retained)],['Drenaja giden',L(b.drain)],['Bahçe üst sınırı','245 L'],['Yağış',state.rain+' mm']]:
+ [['Yerleşim',state.oval?'Oval':'Mevcut'],['Güneş zamanı',hours[state.hour]]];
+ q('#metrics').replaceChildren(...values.map(([k,v])=>metric(k,v)));
+ q('#note').textContent=[
+  'Hesap = mm × çatı alanı × 0,85. 6.000 L depo ve 1.500 L ön doluluk yalnız oyun varsayımıdır. Bahçe seçimi devre dışıysa akış depoya girmez.',
+  'Basit tek olay su dengesi. Sızma hızı, taşkın güvenliği ve sensör performansı hesaplanmaz.',
+  'Güneş açıları öğretim örneğidir. Yerinde ölçüm, gölge yüzdesi veya doğrulanmış geometri değildir.'
+ ][state.at];
+ q('#map').setAttribute('aria-label',q('#diagram').textContent+'. Dört blok, yedi yağmur bahçesi, sera ve iki depo. '+titles[state.at]+' seçili.');
+ draw(performance.now());
+}
+for(const s of qsa('[data-station]'))s.addEventListener('click',()=>{
+ state.at=Number(s.dataset.station);state.visits.add(state.at);
+ for(const b of qsa('[data-station]'))b.setAttribute('aria-pressed',b===s);
+ setupPanel();
+});
+q('#controls').addEventListener('click',e=>{
+ const b=e.target.closest('button'); if(!b)return; const d=b.dataset;
+ if(d.rain!=null)state.rain=Number(d.rain);
+ if(d.layout!=null)state.oval=d.layout==='1';
+ if(d.hour!=null)state.hour=Number(d.hour);
+ if(d.capture!=null)state.enabled=d.capture==='1';
+ if(d.act==='rain'){state.runAt=performance.now(); if(!animId)animId=requestAnimationFrame(tick);}
+ for(const item of b.closest('fieldset')?.querySelectorAll('button')??[]) item.setAttribute('aria-pressed',item===b);
+ render();
+});
+const cv=q('#map'), cx=cv.getContext('2d');
+function iso(x,z,y=0){return [445+(x-z)*10.4,323+(x+z)*5.45-y*24]}
+function poly(points,fill,stroke,w=1){
+ cx.beginPath();points.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.closePath();if(fill){cx.fillStyle=fill;cx.fill()}if(stroke){cx.strokeStyle=stroke;cx.lineWidth=w;cx.stroke()}
+}
+function slab(x,z,sx,sz,fill,stroke){poly([iso(x-sx/2,z-sz/2),iso(x+sx/2,z-sz/2),iso(x+sx/2,z+sz/2),iso(x-sx/2,z+sz/2)],fill,stroke)}
+function ellipse(x,z,rx,rz,y,fill,stroke){
+ const p=[];for(let i=0;i<32;i++){const a=i*2*Math.PI/32;p.push(iso(x+Math.cos(a)*rx,z+Math.sin(a)*rz,y));}
+ poly(p,fill,stroke,1.5);
+}
+const buildings=[[-13,-8,8.8,6.6,'#c07c61','#efd6ac','Ana bina'],[-4,-10,6,5.8,'#c8a464','#eedcac','İnşaat'],
+ [6,-10,6.8,6.4,'#749794','#c5dfd2','Bilişim'],[15,-9,7.8,6.4,'#7d9a6c','#d8e1b1','Elektrik']];
+const beds=[[-14,-2],[-9,0],[-5,-1],[0,-2],[5,-1],[9,0],[13,-2]];
+function prism(x,z,sx,sz,h,body,roof,oval){
+ if(!oval){
+ const a=iso(x-sx/2,z-sz/2,h),b=iso(x+sx/2,z-sz/2,h),c=iso(x+sx/2,z+sz/2,h),d=iso(x-sx/2,z+sz/2,h);
+ poly([d,c,iso(x+sx/2,z+sz/2),iso(x-sx/2,z+sz/2)],body,'#415344',1.5);
+ poly([b,c,iso(x+sx/2,z+sz/2),iso(x+sx/2,z-sz/2)],body,'#415344',1.5);poly([a,b,c,d],roof,'#415344',1.5);
+ }else{
+ const base=[],top=[];for(let i=0;i<=40;i++){const a=Math.PI*2*i/40,px=x+Math.cos(a)*sx/2,pz=z+Math.sin(a)*sz/2;base.push(iso(px,pz));top.push(iso(px,pz,h))}
+ for(let i=0;i<40;i++){if(i<21)poly([top[i],top[i+1],base[i+1],base[i]],body)}
+ poly(top,roof,'#52644f',1.5);
+ }
+ cx.lineWidth=2.5;cx.strokeStyle='#f8f9df99';
+ for(let i=0;i<3;i++){const zf=z+sz*.4;cx.beginPath();cx.moveTo(...iso(x-sx*.25,zf,((i+1)*h)/4));cx.lineTo(...iso(x+sx*.23,zf,((i+1)*h)/4));cx.stroke()}
+}
+function marker(label,x,z,y,kind){
+ const [a,b]=iso(x,z,y), size=17,d=kind==='blue'?'#075b72':kind==='yellow'?'#805615':'#0c5847';
+ cx.font='750 '+size+'px system-ui';const w=cx.measureText(label).width;
+ cx.beginPath();cx.roundRect(a-w/2-9,b-13,w+18,26,8);cx.fillStyle=d;cx.fill();
+ cx.fillStyle='white';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(label,a,b+1);
+}
+function waterPath(anim){
+ let p=[iso(15,-6,4),iso(17,-4,4),iso(17,-4,.1),iso(17,8,.1),iso(13,8,.1)];
+ if(state.enabled)p.push(iso(8,4,.13),iso(5,-1,.13));
+ cx.beginPath();p.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.strokeStyle='#08638a';cx.lineWidth=10;cx.lineJoin='round';cx.stroke();cx.strokeStyle='#73d7ff';cx.lineWidth=5;cx.setLineDash([10,8]);cx.lineDashOffset=-anim*.036;cx.stroke();cx.setLineDash([]);
+}
+function draw(t){
+ if(!cx)return; cx.resetTransform();cx.clearRect(0,0,900,620);
+ const grad=cx.createLinearGradient(0,0,0,620);grad.addColorStop(0,'#d2ebe4');grad.addColorStop(1,'#e7f1d7');cx.fillStyle=grad;cx.fillRect(0,0,900,620);
+ const oval=state.at!==2||state.oval;
+ slab(0,0,45,33,'#96b88b','#659574');
+ slab(0,2,39,2.25,'#e8dab0');slab(1,1,2.15,25,'#eddeb4');
+ if(state.at===2){
+ const v=[[-5,2],[.6,1.0],[5.5,-2.5]][state.hour];
+ buildings.forEach(([x,z,w,d])=>{
+  poly([iso(x-w*.5,z-d*.5),iso(x+w*.5,z-d*.5),iso(x+w*.5+v[0],z+d*.5+v[1]),iso(x-w*.5+v[0],z+d*.5+v[1])],'#34544855');
+ });
+ }
+ for(const [x,z] of beds){
+   ellipse(x,z,1.2,.9,.05,'#785d42');ellipse(x,z,1.0,.7,.13,'#43845f');
+   for(let j=0;j<3;j++)ellipse(x+(j-1)*.46,z+(j%2-.5)*.31,.24,.21,.21,'#a6d598');
+ }
+ for(const [x,z,w,d,c,top] of buildings)prism(x,z,w,d,3.4,c,top,oval);
+ for(let i=0;i<9;i++){const x=-16+i*3.05,z=10+(i%2)*.75;ellipse(x,z,.37,.28,.2,'#7e6147');ellipse(x,z,.98,.76,1.85,'#44865b','#3a754e');ellipse(x+.26,z-.19,.56,.52,2.22,'#75a971')}
+ prism(4.2,8,5.6,3.65,1.93,'#78b6a3','#b7e4c8',false);
+ for(let i=0;i<3;i++){cx.strokeStyle='#4d8270';cx.lineWidth=2;cx.beginPath();cx.moveTo(...iso(2.7+i*1.45,6.2,1.96));cx.lineTo(...iso(2.7+i*1.45,9.8,1.96));cx.stroke()}
+ const b=balance(state.rain,state.enabled), height=.18+1.45*(INITIAL+b.stored)/CAPACITY;
+ for(let i=0;i<2;i++){const x=12.4+i*2.1,z=8.2;
+  prism(x,z,1.85,1.85,Math.max(.24,height),'#086877','#8adcf2',true);
+  ellipse(x,z,.97,.97,1.6,null,'#41797e');}
+ if(state.at!==2)waterPath(t);
+ if(t-state.runAt<3400&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ cx.strokeStyle='#2b8ccbaa';cx.lineWidth=2.6;
+ for(let i=0;i<43;i++){const a=520+(i*29%240), y=60+(i*53+t*.27)%210;cx.beginPath();cx.moveTo(a,y);cx.lineTo(a-8,y+18);cx.stroke();}
+ }
+ if(state.at===0){ marker('Çatı',15,-9,3.8,'blue');marker('2 depo',13.3,9.4,1.9,'blue');}
+ if(state.at===1){ marker('Biyotutma',9,.5,1.05,'green');marker(state.enabled?'Toplama açık':'Drenaja doğrudan',11,7,1.4,'yellow');}
+ if(state.at===2){ marker(hours[state.hour]+' gölgesi',0,1,1.4,'yellow');}
+}
+let animId=0;function tick(t){draw(t);animId=t-state.runAt<3400?requestAnimationFrame(tick):0}
+setupPanel();
+</script>
+</html>

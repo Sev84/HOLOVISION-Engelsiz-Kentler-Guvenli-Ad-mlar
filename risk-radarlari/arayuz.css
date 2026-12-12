@@ -58,3 +58,17 @@ body.hc .tool-icon {color:#ff0;background:#111}
 @media(prefers-reduced-motion:reduce){.tool{transition:none}}
 .layers {display:flex;gap:18px;flex-wrap:wrap}.layers label{padding:7px 10px;background:#1d302a;border:1px solid #546359;border-radius:8px;cursor:pointer}.layers label:first-child{border-bottom:3px solid #b87843}.layers label:last-child{border-bottom:3px dashed #ae83dc}.layers input{accent-color:#a7eab7}
 .network {background:#1b302b;border:1px solid #456258;border-radius:10px;padding:14px;margin:12px 0}.network h3{margin:0 0 6px}.network label{display:block;margin-bottom:4px}.network li{margin:4px 0}.import-label input{display:block;width:min(100%,250px)}.inspect{background:#21483a;color:#fff;border-radius:6px;border:0;margin-top:6px;cursor:pointer}.controls label{min-width:0}.fold a{overflow-wrap:anywhere}.dialog-bar{flex-wrap:nowrap}.workspace-body select{max-width:100%}.network button{margin:5px 0}
+/* The sweep is decorative; map and observation colours retain their meanings. */
+body,.brandbar{background:#050505}
+.intro{background:#080808;border-color:#48413c}
+.hero-art{background:#090909;overflow:hidden}
+.hero-art::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#080808,transparent 65%),url(./kayasehir-doku.webp) center/cover;filter:grayscale(1);opacity:.4;z-index:-2}
+.rings{inset:auto;left:52%;top:48%;width:116%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);color:#ff5649;background:repeating-radial-gradient(circle,transparent 0 15%,currentColor 15.15% 15.4%,transparent 15.6% 24%);opacity:.72;animation:radar-tone 12s linear infinite}
+.rings::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 278deg,currentColor 359deg,transparent 360deg);opacity:.62;animation:radar-turn 5s linear infinite}
+.hero-art::after{content:"";position:absolute;pointer-events:none;bottom:0;left:0;width:100%;height:36%;background:linear-gradient(#444a50,#101216 85%);clip-path:polygon(0 70%,5% 70%,5% 43%,10% 43%,10% 61%,15% 61%,15% 27%,18% 27%,18% 19%,20% 19%,20% 27%,23% 27%,23% 78%,28% 78%,28% 50%,34% 50%,34% 66%,39% 66%,39% 36%,42% 36%,42% 20%,46% 20%,46% 36%,48% 36%,48% 72%,55% 72%,55% 43%,61% 43%,61% 60%,66% 60%,66% 29%,72% 29%,72% 64%,76% 64%,76% 36%,81% 36%,81% 10%,84% 10%,84% 36%,87% 36%,87% 69%,92% 69%,92% 47%,97% 47%,97% 76%,100% 76%,100% 100%,0 100%);z-index:-1}
+.poster,.credit{z-index:1}.intro h1 span{color:#ffb677;animation:radar-title 12s linear infinite}
+@keyframes radar-turn{to{transform:rotate(360deg)}}
+@keyframes radar-tone{0%,100%{color:#ff554c}25%{color:#ff982f}50%{color:#ffd846}75%{color:#71e481}}
+@keyframes radar-title{0%,100%{color:#ff938c}25%{color:#ffb677}50%{color:#ffe38c}75%{color:#a5edaa}}
+body.hc .rings,body.hc .rings::before,body.hc .intro h1 span{animation:none}
+@media(prefers-reduced-motion:reduce){.rings,.rings::before,.intro h1 span{animation:none}}

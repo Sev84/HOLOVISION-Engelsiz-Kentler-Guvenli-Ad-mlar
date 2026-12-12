@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Afet QR-DİNASYON | WebXR Laboratuvarı</title>
+  <title>HOLO-VISION | Afet QR-DİNASYON WebXR</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -23,25 +23,51 @@
     :focus-visible { outline:2px solid #d0aaff; outline-offset:3px; }
     #threeContainer canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
   </style>
+  <style id="holovision-theme">
+    :root{--hv-bg:#111827;--hv-card:rgba(31,41,55,.88);--hv-line:#4b5563;--hv-red:#f87171;--hv-blue:#93c5fd;--hv-green:#86efac;--hv-amber:#fcd34d}
+    body{background-size:cover;background-position:center top;background-attachment:fixed;background-color:var(--hv-bg);background-image:linear-gradient(180deg,#111827eb,#111827fa),url("https://images.unsplash.com/photo-1519751138087-5bf79df62d5b?q=80&w=2070&auto=format&fit=crop");color:#f3f4f6}
+    .hv-bar{background:#111827ec;border-bottom:1px solid #ffffff20;position:sticky;top:0;z-index:30;backdrop-filter:blur(10px)}
+    .hv-bar-inner{max-width:80rem;margin:auto;padding:.7rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:.55rem 1rem;flex-wrap:wrap}
+    .hv-brand,.hv-contrast{min-height:44px;display:inline-flex;align-items:center;gap:.65rem}
+    .hv-brand{color:#fff;text-decoration:none;font-size:.95rem;font-weight:800;letter-spacing:.04em}
+    .hv-brand:hover{text-decoration:underline}
+    .hv-brand img{width:2.45rem;height:2.45rem;object-fit:contain;border-radius:.4rem;background:#1f2937}
+    .hv-links{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+    .hv-contrast{border:1px solid #6b7280;border-radius:999px;padding:0 .85rem;background:#1f2937;color:#fff;font-size:.86rem;font-weight:700}
+    .hv-contrast[aria-pressed=true]{color:#ffeb3b;border-color:#ffeb3b;background:#000}
+    .hv-hero{display:grid;gap:.85rem;padding:1rem 0 .1rem;scroll-margin-top:7rem}
+    .hv-kicker{font-weight:800;color:#fca5a5;letter-spacing:.12em;font-size:.8rem;text-transform:uppercase}
+    .hv-hero h1{font-weight:800;line-height:1.06;color:#fff;font-size:clamp(2rem,5vw,3.65rem);letter-spacing:-.045em;margin:.24rem 0 .4rem}
+    .hv-lede{line-height:1.5;color:#d1d5db;max-width:48rem;font-size:1rem}
+    .hv-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem}
+    .hv-card{background:var(--hv-card);border:1px solid #ffffff25;border-left:3px solid var(--card-accent);border-radius:.75rem;padding:.7rem .82rem;min-width:0}
+    .hv-card b{display:block;color:var(--card-accent);font-size:.84rem;margin-bottom:.18rem}
+    .hv-card span{display:block;font-size:.9rem;line-height:1.32;color:#e5e7eb}
+    .hv-tabs{display:flex;flex-wrap:wrap;gap:.45rem}
+    .hv-tabs .tab-btn{min-height:44px;padding:.5rem .8rem;font-size:.88rem;background:#1f2937;border-color:#596274}
+    .hv-tabs .tab-btn.active{background:#991b1b;border-color:#f87171;color:#fff}
+    .glass-panel{background:var(--hv-card);border-color:#ffffff24}
+    .xr-intro{background:#202631;border-color:#ffffff29;border-left-color:var(--hv-amber);color:#f3f4f6}
+    #threeContainer,#viewSim,#viewQr,#viewAnalytics,#viewMaket{scroll-margin-top:7rem}
+    .hv-cta{justify-self:start;display:inline-flex;align-items:center;padding:.55rem .9rem;border:1px solid #f87171;min-height:44px;border-radius:.6rem;background:#991b1b;color:#fff;font-weight:750}
+    .hv-cta:hover{background:#b91c1c}
+    .hv-high{background:#000!important;color:#fff}
+    .hv-high .hv-bar,.hv-high .hv-tabs button:not(.active),.hv-high .hv-card,.hv-high .glass-panel,.hv-high .xr-intro{background:#050505!important;border-color:#ffeb3b!important}
+    .hv-high .hv-kicker,.hv-high .hv-card b,.hv-high .hv-brand,.hv-high #xrDeviceStatus{color:#ffeb3b}
+    .hv-high .hv-card span,.hv-high .hv-lede,.hv-high .glass-panel .text-slate-400{color:#fff}
+    .hv-high :focus-visible{outline-color:#ffeb3b}
+    @media(max-width:650px){.hv-steps{grid-template-columns:1fr 1fr}.hv-lede{font-size:.96rem}.hv-card{padding:.55rem .6rem}.hv-card span{font-size:.83rem}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Header -->
-  <header class="border-b border-slate-800 bg-slate-950/90 px-4 py-3 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-teal-600/20 border border-teal-400/40 flex items-center justify-center text-teal-300 font-extrabold text-sm">VR</div>
-        <div>
-          <h1 class="text-sm sm:text-base font-bold text-white leading-tight">Afet QR-DİNASYON · WebXR Laboratuvarı</h1>
-          <p class="text-xs text-slate-400">TÜBİTAK 2204-A • Erişilebilir Tahliye Dijital İkizi • V4 tabanlı demo</p>
-        </div>
-      </div>
-      <nav class="flex flex-wrap items-center gap-1.5" aria-label="Ana sekmeler">
-        <button id="tabSimBtn" type="button" class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-200 transition">3B VR Simülatör</button>
-        <button id="tabQrBtn" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-200 transition">QR &amp; Braille Prototipi</button>
-        <button id="tabAnalyticsBtn" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-200 transition">4.000 Koşu &amp; AHP Analitik</button>
-        <button id="tabMaketBtn" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-amber-200 transition">3B STL &amp; Fiziksel Maket</button>
-      </nav>
+  <header class="hv-bar">
+    <div class="hv-bar-inner">
+      <a class="hv-brand" href="../" aria-label="HOLO-VISION proje ana sayfasına dön">
+        <img src="../logo111111.png" alt="" width="40" height="40">HOLO-VISION <span class="text-gray-300 font-normal">/ Proje paneli</span>
+      </a>
+      <button class="hv-contrast" type="button" id="hvContrast" aria-pressed="false">Yüksek kontrast</button>
     </div>
   </header>
 
@@ -51,6 +77,27 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 space-y-4">
 
+    <section class="hv-hero" aria-labelledby="hv-title">
+      <div>
+        <div class="hv-kicker">HOLO-VISION · WebXR Laboratuvarı</div>
+        <h1 id="hv-title">Afet QR-DİNASYON</h1>
+        <p class="hv-lede">HOLO-VISION’ın erişilebilir kent yaklaşımını okuldan mahalleye uzanan bir tahliye senaryosuyla keşfedin.</p>
+      </div>
+      <div class="hv-steps" aria-label="Senaryonun dört durağı">
+        <div class="hv-card" style="--card-accent:var(--hv-red)"><b>Başlangıç</b><span>K1-D04 · Doğu koridoru</span></div>
+        <div class="hv-card" style="--card-accent:var(--hv-blue)"><b>Alternatif geçiş</b><span>M2 · Doğu merdiveni</span></div>
+        <div class="hv-card" style="--card-accent:var(--hv-green)"><b>Bina çıkışı</b><span>Ç2 · Zemin kat</span></div>
+        <div class="hv-card" style="--card-accent:var(--hv-amber)"><b>Toplanma alanı</b><span>TA-1 · Mahalle Parkı</span></div>
+      </div>
+      <button class="hv-cta" type="button" id="hvStart">D2 senaryosunu başlat</button>
+    </section>
+
+    <nav class="hv-tabs" aria-label="WebXR bölümleri">
+        <button id="tabSimBtn" type="button" class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-200 transition">3B VR Simülatör</button>
+        <button id="tabQrBtn" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-200 transition">QR &amp; Braille Prototipi</button>
+        <button id="tabAnalyticsBtn" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-200 transition">Simülasyon Verileri</button>
+        <button id="tabMaketBtn" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-amber-200 transition">3B STL &amp; Fiziksel Maket</button>
+      </nav>
     <section aria-label="Demo hakkında" class="xr-intro">
       <strong>Eğitim amaçlı simülasyon</strong>
       <p>Gerçek acil durum yönlendirmesi değildir. Mor rota merdiven içerir; basamaksız bir güzergâh olarak doğrulanmamıştır.</p>
@@ -58,7 +105,7 @@
       <p>Tablodaki sayılar model senaryosu verileridir; saha ölçümü değildir.</p>
     </section>
     <!-- VIEW 1: 3D VR & SPATIAL BOTTLENECK SIMULATOR -->
-    <section id="viewSim" class="space-y-4">
+    <section id="viewSim" class="space-y-4" aria-label="Tahliye simülasyonu" tabindex="-1">
       <p id="xrDeviceStatus" role="status" aria-live="polite">WebXR başlık desteği kontrol ediliyor. Başlıksız rota modu da bulunur.</p>
       <!-- Top KPI Strip -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
@@ -1600,6 +1647,17 @@
     // EVENT LISTENERS
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('hvContrast').addEventListener('click', event => {
+        const on = document.body.classList.toggle('hv-high');
+        event.currentTarget.setAttribute('aria-pressed', String(on));
+      });
+      document.getElementById('hvStart').addEventListener('click', () => {
+        switchTab('sim');
+        applyScenarioPreset('D2');
+        const scene = document.getElementById('threeContainer');
+        scene.scrollIntoView({block:'start'});
+        document.getElementById('viewSim').focus({preventScroll:true});
+      });
       try { initThreeScene(); } catch (err) { showGraphicsFallback(); }
       updateSimHudAndKpis();
       renderQrCard();

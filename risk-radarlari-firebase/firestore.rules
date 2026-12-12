@@ -31,5 +31,43 @@ service cloud.firestore {
         && (!exists(/databases/$(database)/documents/radarTotals/kayasehir)
           || get(/databases/$(database)/documents/radarTotals/kayasehir).data != getAfter(/databases/$(database)/documents/radarTotals/kayasehir).data);
     }
+    function uidMarker() { return /databases/$(database)/documents/rrPrivate/$(request.auth.uid); }
+    function siteDoc() { return /databases/$(database)/documents/rrPublic/site; }
+    function validStats() {
+      let m = getAfter(uidMarker()).data;
+      let old = exists(uidMarker()) ? get(uidMarker()).data : {'w':-1,'area':'','reportWindow':-1};
+      let s = getAfter(siteDoc()).data;
+      let prior = exists(siteDoc()) ? get(siteDoc()).data : {'w':-1,'n':0,'total':0,'last':'','at':request.time};
+      let report = m.reportWindow == m.w && old.reportWindow != m.w;
+      return currentWindow(m.w) && m.keys().hasOnly(['w','area','reportWindow'])
+        && m.area in ['','istanbul','ankara','izmir','other']
+        && (m.w != old.w || old.area == '' || m.area == old.area)
+        && (m.reportWindow == old.reportWindow || report)
+        && s.keys().hasOnly(['w','n','total','last','at']) && s.w == m.w
+        && s.n == (prior.w == m.w ? prior.n : 0) + (old.w != m.w ? 1 : 0)
+        && s.total == prior.total + (exists(uidMarker()) ? 0 : 1)
+        && (report ? (s.last in ['passage','sign','route'] && s.at == request.time)
+                   : (s.last == prior.last && s.at == prior.at));
+    }
+    match /rrPublic/site {
+      allow get: if true;
+      allow create, update: if signed() && validStats();
+    }
+    match /rrPrivate/{uid} {
+      allow get: if signed() && uid == request.auth.uid;
+      allow create, update: if signed() && uid == request.auth.uid && validStats();
+    }
+    match /rrWindows/{window}/regions/{area} {
+      function validRegion() {
+        let m=getAfter(uidMarker()).data;
+        let old=exists(uidMarker()) ? get(uidMarker()).data : {'w':-1,'area':''};
+        return currentWindow(m.w) && window == string(m.w) && area == m.area
+          && area in ['istanbul','ankara','izmir','other'] && (old.w != m.w || old.area == '')
+          && request.resource.data.keys().hasOnly(['n']);
+      }
+      allow get: if signed() && resource.data.n >= 3;
+      allow create: if signed() && validRegion() && request.resource.data.n == 1;
+      allow update: if signed() && validRegion() && request.resource.data.n == resource.data.n + 1;
+    }
   }
 }

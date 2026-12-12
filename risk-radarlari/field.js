@@ -55,13 +55,8 @@
   window.removeEventListener('deviceorientationabsolute',orientation);window.removeEventListener('deviceorientation',orientation);
   if(pin){pin.remove();pin=null;}gps=false;origin=demo;accuracy=null;by('vrBox').replaceChildren();by('vrBox').hidden=true;draw();
  }
- function tabField(open){
-  by('field').hidden=!open;by('field-button').setAttribute('aria-pressed',String(open));
-  if(open){by('model').hidden=true;by('geo').hidden=true;for(const id of ['geo-button','model-button'])by(id).setAttribute('aria-pressed','false');draw();}
-  else stop();
- }
- for(const id of ['geo-button','model-button'])by(id).addEventListener('click',()=>tabField(false));
- by('field-button').onclick=()=>tabField(true);
+ window.addEventListener('radar-view-open', draw);
+ window.addEventListener('radar-view-close', stop);
  window.addEventListener('pagehide',stop);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
  by('bearing').oninput=e=>{heading=+e.target.value;draw();};
@@ -113,7 +108,7 @@
   const box=by('vrBox');if(!box.hidden){box.hidden=true;box.replaceChildren();return;}
   const sorted=buildings.map(b=>({b,m:meters(b.shape[0])})).sort((a,b)=>Math.hypot(...a.m)-Math.hypot(...b.m)).slice(0,35);
   if(!sorted.length||Math.hypot(...sorted[0].m)>600){status('3B görünüm için Kayaşehir arşivinde bir konum gerekli.');return;}
-  const iframe=document.createElement('iframe');iframe.title='Yakındaki bina izlerinin üç boyutlu görünümü';iframe.allow='xr-spatial-tracking; fullscreen';iframe.allowFullscreen=true;iframe.src='vr.html';iframe.onload=()=>iframe.contentWindow.postMessage({type:'risk-buildings',items:sorted.map(({b})=>({shape:b.shape.map(meters),levels:b.levels}))},location.origin);box.replaceChildren(iframe);box.hidden=false;
+  const iframe=document.createElement('iframe');iframe.title='Yakındaki bina izlerinin üç boyutlu görünümü';iframe.allow='xr-spatial-tracking; fullscreen';iframe.allowFullscreen=true;iframe.src='vr.html?v=3';iframe.onload=()=>iframe.contentWindow.postMessage({type:'risk-buildings',items:sorted.map(({b})=>({shape:b.shape.map(meters),levels:b.levels}))},location.origin);box.replaceChildren(iframe);box.hidden=false;
  };
  let visits=1;try{visits=Number(localStorage.getItem('rr-opens')||0)+1;localStorage.setItem('rr-opens',visits);}catch{}
  by('usage').textContent='Bu tarayıcıda sayfanın açılma sayısı: '+visits+'.';

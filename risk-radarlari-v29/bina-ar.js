@@ -36,20 +36,34 @@ function ringSurface(T,points,height){
 }
 export function buildingAR(map,host){
  let selected=null,session=null,epoch=0,watch=null,heading=null,fix=null,supported=false,denial='';
- const markers=L.layerGroup().addTo(map);host.innerHTML='<h3>Seçili binanın radar yayları</h3><p class="target">Haritadan bir bina seçin.</p><button disabled>Binaya doğrult · AR başlat</button><button class="phone" disabled>Telefon kamerasıyla doğrult</button><p class="state" role="status"></p>';
+ const markers=L.layerGroup().addTo(map);host.innerHTML='<h3>Seçili binanın radar yayları</h3><p class="target">Haritadan bir bina seçin.</p><button>Binaya doğrult · AR başlat</button><button class="phone" disabled>Telefon kamerasıyla doğrult</button><p class="state" role="status"></p>';
  const target=host.querySelector('.target'),btn=host.querySelector('button'),state=host.querySelector('.state');
  const msg=t=>{state.textContent=t};
  const phone=phoneCamera(host,localPoint,cameraBearing,aimed),phoneBtn=host.querySelector('.phone');
  phoneBtn.onclick=()=>{if(selected?.height){phone.start(selected)}};
- function availability(){phoneBtn.disabled=!selected?.height;btn.hidden=!supported;btn.disabled=!selected?.height||!supported;msg(!selected?'Haritada kayıtlı bina izine dokunun.':!selected.height?'Yükseklik veya kat kaydı yok. Bu bina için yay hesaplanamıyor.':!supported?'Telefon kamerasıyla doğrult düğmesini açın. Konum ve pusula eşleştiğinde seçili bina çizgileri yaklaşık olarak görüntüye yerleşir.':'Yerinizde kalıp kamerayı seçtiğiniz binanın zeminle birleştiği cepheye doğrultun. GPS, yön ve zemin eşleşince yaylar açılır.')}
- navigator.xr?.isSessionSupported('immersive-ar').then(ok=>{supported=ok;availability()}).catch(()=>{});
+ function availability(){
+  btn.disabled=!!session;
+  phoneBtn.hidden=!supported||!selected?.height;
+  phoneBtn.disabled=!selected?.height||!!session;
+  msg(!selected?'Başlamak için binayı haritadan veya bina listesinden seçin.':!selected.height?'Bu kayıtta yükseklik veya kat bilgisi eksik. Yayları görmek için başka bina seçin.':supported?'AR başlat veya telefon kamerasıyla doğrult.':'Başlat düğmesi telefonun arka kamerasını açar. Konum ve pusula eşleşince eğitim yayları görünür.');
+ }
+ availability();
+ navigator.xr?.isSessionSupported?.('immersive-ar')?.then(ok=>{supported=ok;availability()}).catch(()=>{});
  function orient(e){const h=cameraBearing(e);if(h!==null)heading={h,at:Date.now()}}
  function clear(){phone.stop();epoch++;session?.end().catch(()=>{});selected=null;markers.clearLayers();target.textContent='Haritadan bir bina seçin.';availability()}
  btn.onclick=async()=>{
-  if(!selected||!supported||session)return;phone.stop();const data=selected,id=++epoch;btn.disabled=true;
+  if(session)return;
+  if(!selected?.height){
+   const list=document.getElementById('district-buildings'),details=list.closest('details');
+   if(list.children.length&&!details.hidden){details.open=true;details.querySelector('summary').focus();details.scrollIntoView({block:'center'});}
+   else{const pilot=document.getElementById('ar-pilot');pilot.focus();pilot.scrollIntoView({block:'center'});}
+   msg(selected?'Yüksekliği veya kat sayısı kayıtlı başka bir bina seçin.':'Haritadan bina seçin veya “Pilot haritada bina seç” ile örnek bina listesini açın.');return;
+  }
+  if(!supported){phone.start(selected);return}
+  phone.stop();const data=selected,id=++epoch;btn.disabled=true;
   const hud=document.createElement('section');hud.style.cssText='position:absolute;top:7%;left:4%;max-width:86%;background:#14212be8;color:white;padding:.7em;border-radius:.6em;font:16px system-ui';document.body.append(hud);hud.hidden=true;
   let xr=null,renderer,source,mesh,facade,cleaned=false,locked=false;const show=t=>{if(hud.textContent!==t)hud.textContent=t;msg(t)};
-  function cleanup(){if(cleaned)return;window.speechSynthesis?.cancel();cleaned=true;if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;for(const type of ['deviceorientation','deviceorientationabsolute'])window.removeEventListener(type,orient);renderer?.setAnimationLoop(null);source?.cancel();facade?.geometry.dispose();facade?.material.dispose();mesh?.material.map.dispose();mesh?.material.dispose();mesh?.geometry.dispose();renderer?.dispose();hud.remove();if(session===xr)session=null;heading=fix=null;denial='';btn.disabled=!selected?.height||!supported}
+  function cleanup(){if(cleaned)return;window.speechSynthesis?.cancel();cleaned=true;if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;for(const type of ['deviceorientation','deviceorientationabsolute'])window.removeEventListener(type,orient);renderer?.setAnimationLoop(null);source?.cancel();facade?.geometry.dispose();facade?.material.dispose();mesh?.material.map.dispose();mesh?.material.dispose();mesh?.geometry.dispose();renderer?.dispose();hud.remove();if(session===xr)session=null;heading=fix=null;denial='';btn.disabled=false}
   try{
    const permission=typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission?DeviceOrientationEvent.requestPermission():Promise.resolve('granted');
    const pending=navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:hud}});const [cap,ori]=await Promise.all([pending,permission.catch(()=> 'denied')]);xr=cap;session=xr;xr.addEventListener('end',cleanup,{once:true});if(id!==epoch||ori!=='granted')throw Error('Yön izni alınamadı veya bina seçimi değişti.');
@@ -76,7 +90,7 @@ export function buildingAR(map,host){
      }if(reason){alignedSince=null;show(reason)}
     }if(locked&&time-lastRead>500){lastRead=time;if(!fix||Date.now()-fix.timestamp>15000||fix.coords.accuracy>12){show('Güncel ve yeterli GPS konumu bekleniyor.');group.visible=false;renderer.render(scene,camera);return}const [x,z]=localPoint(fix.coords.latitude,fix.coords.longitude,data.coords[0]);report(riskReading(footprintDistance(x,z,pts),data.height,fix.coords.accuracy))}group.visible=locked;renderer.render(scene,camera)
    })
-  }catch(e){if(xr)await xr.end().catch(()=>{});cleanup();msg(e.name==='NotAllowedError'?'Kamera, konum veya AR izni verilmedi.':e.message||'AR başlatılamadı.')}
+  }catch(e){if(xr)await xr.end().catch(()=>{});cleanup();if(id!==epoch)return;phoneBtn.hidden=false;phoneBtn.disabled=false;msg((e.name==='NotAllowedError'?'AR izni verilmedi.':'Bu cihazda AR oturumu açılamadı.')+' Telefon kamerasıyla doğrult seçeneğini deneyin.');phoneBtn.focus()}
  };
  return {clear,select(coords,name,tags){clear();const heightText=String(tags.height||'').trim().match(/^(\d+(?:\.\d+)?)\s*m?$/i),floors=Number(tags['building:levels']),measured=heightText?Number(heightText[1]):0;
  const height=measured>0?measured:Number.isFinite(floors)&&floors>0?floors*3:0;selected={coords,name,height};target.textContent=name+' · '+(height?height+' m '+(measured?'OSM yükseklik etiketi':'tahmin, kat başına 3 m'):'yükseklik bilinmiyor')+(height?' · Yaylar '+[.5,1,1.5,2].map(k=>(height*k).toLocaleString('tr-TR')).join(' / ')+' m (eğitim modeli)':'');L.polygon(coords,{color:'#ffdb70',weight:4,fillOpacity:.07,interactive:false}).addTo(markers);availability();host.scrollIntoView({block:'nearest'})}}

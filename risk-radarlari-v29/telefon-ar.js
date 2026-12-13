@@ -11,8 +11,10 @@ export function phoneCamera(host,localPoint,bearing,aimed){
  let fix,angle,stamp=0,denial='',lastDraw=0;const pts=data.coords.map(([lat,lon])=>localPoint(lat,lon,data.coords[0])),rings=contours(pts,data.height);
  const report=reporter(t=>{status.textContent=t+' Yaklaşık GPS/pusula izdüşümü.'});
  try{
- const prm=window.DeviceOrientationEvent?.requestPermission?window.DeviceOrientationEvent.requestPermission():Promise.resolve('granted');
- const pending=navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const cam=await pending;if(token!==generation){cam.getTracks().forEach(t=>t.stop());return}stream=cam;video.srcObject=cam;await video.play();if(await prm!=='granted')throw Error('Pusula izni gerekli.');
+ if(!navigator.mediaDevices?.getUserMedia)throw Error('Kamera bu tarayıcıda kullanılamıyor. Siteyi telefonunuzun tarayıcısında HTTPS üzerinden açın.');
+ if(!navigator.geolocation)throw Error('Tarayıcı konum bilgisini desteklemiyor.');
+ const prm=window.DeviceOrientationEvent?.requestPermission?window.DeviceOrientationEvent.requestPermission().catch(()=> 'denied'):Promise.resolve('granted');
+ const pending=navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const cam=await pending;if(token!==generation){cam.getTracks().forEach(t=>t.stop());return}stream=cam;video.srcObject=cam;await video.play();if(token!==generation)return;if(await prm!=='granted')throw Error('Pusula izni gerekli.');
  if(token!==generation)return;orientation=e=>{const h=bearing(e);if(h===null)return;angle={h,pitch:Math.asin(Math.max(-1,Math.min(1,-Math.cos(e.beta*Math.PI/180)*Math.cos(e.gamma*Math.PI/180)))),roll:e.gamma*Math.PI/180};stamp=Date.now()};
  for(const n of ['deviceorientation','deviceorientationabsolute'])window.addEventListener(n,orientation);
  watch=navigator.geolocation.watchPosition(p=>{fix=p;denial=''},e=>{fix=null;denial=e.code===1?'Konum iznini açın.':'Konum sinyali bekleniyor.'},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
@@ -30,6 +32,6 @@ export function phoneCamera(host,localPoint,bearing,aimed){
  ctx.beginPath();for(let i=1;i<pts.length;i++){segment(project(pts[i-1],data.height),project(pts[i],data.height));segment(project(pts[i],0),project(pts[i],data.height))}ctx.strokeStyle='#ffe09a';ctx.lineWidth=2;ctx.stroke();
  report(riskReading(footprintDistance(x,z,pts),data.height,acc))}
  timer=requestAnimationFrame(draw)
- }catch(e){if(token!==generation)return;stop();box.hidden=false;status.textContent=e.name==='NotAllowedError'?'Kamera veya sensör izni kapalı. Tarayıcı izinlerini kontrol edin.':e.message||'Kamera açılamadı.'}
+ }catch(e){if(token!==generation)return;stop();box.hidden=false;status.textContent=e.name==='NotAllowedError'?'Kamera veya sensör izni kapalı. Tarayıcı izinlerini kontrol edin.':e.name==='NotFoundError'?'Cihazda kullanılabilir kamera bulunamadı.':e.name==='NotReadableError'?'Kamera kullanılamıyor. Kamerayı kullanan diğer uygulamaları kapatıp tekrar deneyin.':e.message||'Kamera açılamadı.'}
  }}
 }

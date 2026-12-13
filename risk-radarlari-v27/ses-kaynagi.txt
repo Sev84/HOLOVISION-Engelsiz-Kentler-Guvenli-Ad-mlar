@@ -1,0 +1,4 @@
+Türkçe seslendirme: Piper tr_TR-dfki-medium.
+Model: https://huggingface.co/rhasspy/piper-voices/tree/main/tr/tr_TR/dfki/medium
+Eğitim verisi: DFKI Turkish, https://github.com/marytts/dfki-ot-data/ · CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
+Tur için yeni Türkçe metinden ses üretilmiş, duraklar eklenmiş ve ses düzeyi ayarlanmıştır.

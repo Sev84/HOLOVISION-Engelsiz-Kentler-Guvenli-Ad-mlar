@@ -1,0 +1,9 @@
+WEBVTT
+
+1
+00:00:00.150 --> 00:00:10.650
+Son 5 Uydu Çekimini Getir düğmesine tıklayarak güncel Sentinel-2 çekim tarihlerini ve bulut oranlarını listeleyin.
+
+2
+00:00:10.700 --> 00:00:21.310
+GeoJSON açık veri katmanlarını harita görüntüleyiciye ekleyin ve e-Devlet AFAD doğrulamasına geçin.

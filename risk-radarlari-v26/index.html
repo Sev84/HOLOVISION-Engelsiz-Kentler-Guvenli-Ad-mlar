@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101619"><title>Sesli zemin · Risk Radarları</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101619;color:#f3f4eb;font:1rem/1.55 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:22px clamp(16px,4vw,40px) 48px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}header{border-bottom:1px solid #435054;padding-bottom:12px}header strong{letter-spacing:.05em}a{color:#a8def8}h1{font:700 clamp(2.25rem,7vw,4rem)/1.07 system-ui;margin:1.2rem 0 .5rem}p{margin:.5rem 0 1rem}button{font:inherit;font-weight:650;cursor:pointer}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;touch-action:none;user-select:none}.tile{border:2px solid transparent;background:var(--c);color:#111c21;border-radius:16px;min-height:clamp(98px,17vh,150px);display:grid;place-content:center;justify-items:center;gap:.2rem}.tile span{font-size:2rem;line-height:1}.tile.active{outline:3px solid white;outline-offset:-7px}.tile.active span{transform:scale(1.12)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px dashed white;outline-offset:3px}.switch{background:#26343a;border:1px solid #708486;border-radius:20px;color:white;padding:.4rem .9rem}.row{margin:1rem 0}#status{font-weight:650}.muted,small{color:#c0cfca}details{margin-top:1rem;padding:12px 0;border-top:1px solid #435054}summary{cursor:pointer;font-weight:bold}footer{margin-top:1.6rem}
+</style><main><header><strong>◎ RİSK RADARLARI</strong><a href="../risk-radarlari-v25/#kullanim">Tüm ekranlar</a></header><h1>Sesli zemin</h1><p>Bir yüzeye dokun. Parmağını kaldırmadan diğerine kaydır ve değişen sesi dinle.</p>
+<div class="grid" aria-label="Dört sesli yüzey">
+<button class="tile" style="--c:#68cf9d" data-file="iz-park.mp3"><span aria-hidden="true">◆</span>Park alanı</button>
+<button class="tile" style="--c:#79bdf2" data-file="iz-durak.mp3"><span aria-hidden="true">●</span>Otobüs durağı</button>
+<button class="tile" style="--c:#ffdb70" data-file="sosyal-alan.mp3"><span aria-hidden="true">▲</span>Sosyal alan</button>
+<button class="tile" style="--c:#ff8d89" data-file="iz-hastane.mp3"><span aria-hidden="true">✚</span>Hastane</button></div>
+<div class="row"><output id="status" aria-live="polite">Bir yüzey seçin.</output><button class="switch" id="sound" aria-pressed="true">Ses açık</button></div>
+<details><summary>Ayakkabıyla fiziksel zeminde kullanım</summary><p>Dört yüzeyli bir temas düzeneği bilgisayara USB klavye olarak bağlanabiliyorsa girişlerini park için 1, durak için 2, sosyal alan için 3 ve hastane için 4 olarak eşleyin. Bu sayfa açıkken ayakkabıyla dokunulan levhanın gönderdiği tuş ilgili kaydı çalar. Her yeni temas bir tuşa basma ve bırakma olayı üretmelidir.</p><p class="muted">Fiziksel levhalar henüz sahada denenmedi. Ekranda parmakla kullanırken ek donanım gerekmez. Renkler proje posterindeki yer türlerini gösterir.</p></details><footer><small>HOLO-VISION · Öğrenci etkinliği</small><a href="../risk-radarlari-v25/#bina-ar">Bina radarını aç</a></footer></main>
+<script>
+const grid=document.querySelector('.grid'),tiles=[...grid.children],statusBox=document.querySelector('#status'),toggle=document.querySelector('#sound');
+const tracks=tiles.map(tile=>{const a=new Audio('../risk-radarlari-v25/'+tile.dataset.file);a.preload='auto';return a});
+let sound=true,pointer=null,last=null,playing=null,seq=0;
+function stop(){seq++;if(playing){playing.pause();playing=null}window.speechSynthesis?.cancel()}
+function activate(tile){if(!tile)return;stop();tiles.forEach(b=>b.classList.toggle('active',b===tile));const name=tile.lastChild.textContent.trim();statusBox.textContent=name;if(!sound)return;const audio=tracks[tiles.indexOf(tile)],token=seq;playing=audio;audio.currentTime=0;audio.play().catch(()=>{if(seq!==token)return;if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(name);u.lang='tr-TR';speechSynthesis.speak(u)}else statusBox.textContent=name+' · Ses açılamadı.'})}
+function hit(e){const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tile');if(el!==last){last=el;activate(el)}}
+grid.onpointerdown=e=>{if(pointer!==null||e.button!==0)return;pointer=e.pointerId;grid.setPointerCapture(pointer);hit(e)};
+grid.onpointermove=e=>{if(e.pointerId===pointer)hit(e)};
+function release(e){if(e.pointerId===pointer){pointer=null;last=null}}
+grid.onpointerup=grid.onpointercancel=grid.onlostpointercapture=release;
+grid.onclick=e=>{if(e.detail===0)activate(e.target.closest('.tile'))};
+document.addEventListener('keydown',e=>{if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;const n=['1','2','3','4'].indexOf(e.key);if(n>=0){e.preventDefault();activate(tiles[n])}});
+toggle.onclick=()=>{sound=!sound;stop();toggle.textContent=sound?'Ses açık':'Ses kapalı';toggle.setAttribute('aria-pressed',String(sound))};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();last=null;pointer=null}});
+</script></html>

@@ -69,5 +69,32 @@ service cloud.firestore {
       allow create: if signed() && validRegion() && request.resource.data.n == 1;
       allow update: if signed() && validRegion() && request.resource.data.n == resource.data.n + 1;
     }
+    match /rrCourseBadges/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.resource.data.keys().hasOnly(['points','course'])
+        && request.resource.data.points == 100 && request.resource.data.course == 'afet-bilinci';
+    }
+    function newCourseShare() {
+      let mark = /databases/$(database)/documents/rrCourseShares/$(request.auth.uid);
+      return !exists(mark) && getAfter(mark).data.station == 'kayasehir';
+    }
+    function courseCounterRaised() {
+      let counter = /databases/$(database)/documents/rrCourseAreas/kayasehir;
+      return getAfter(counter).data.n == (exists(counter) ? get(counter).data.n : 0) + 1;
+    }
+    match /rrCourseShares/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['station'])
+        && request.resource.data.station == 'kayasehir' && courseCounterRaised();
+    }
+    match /rrCourseAreas/kayasehir {
+      allow get: if true;
+      allow create, update: if request.auth != null && newCourseShare()
+        && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int
+        && courseCounterRaised();
+    }
   }
 }
